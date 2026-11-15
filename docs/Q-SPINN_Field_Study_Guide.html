@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q-SPINN Field Study Guide</title>
+<meta name="description" content="A step-by-step study of the fields behind Q-SPINN: market microstructure, LOB forecasting, evaluation, spiking networks, conditional computation, physics-informed learning, stochastic dynamics, non-Hermitian operators, graph methods and early-warning signals.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<style>
+:root{
+  --bg:#fbfaf7; --surface:#ffffff; --ink:#1c1b19; --muted:#5f5b53; --rule:#e4e0d8;
+  --accent:#2f5fb3; --accent-soft:#e8eefb; --good:#2e7d4f; --warn:#a15c00; --bad:#b23a3a;
+  --code-bg:#f2efe9; --callout:#f6f3ec;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16171a; --surface:#1d1f23; --ink:#e9e7e2; --muted:#a7a39a; --rule:#33363c;
+    --accent:#8fb0f0; --accent-soft:#1f2a40; --good:#6cc191; --warn:#e3a34d; --bad:#ec8080;
+    --code-bg:#24272c; --callout:#22252a;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16171a; --surface:#1d1f23; --ink:#e9e7e2; --muted:#a7a39a; --rule:#33363c;
+  --accent:#8fb0f0; --accent-soft:#1f2a40; --good:#6cc191; --warn:#e3a34d; --bad:#ec8080;
+  --code-bg:#24272c; --callout:#22252a;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.65}
+a{color:var(--accent)}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1240px;margin:0 auto}
+nav.toc{position:sticky;top:0;height:100vh;overflow-y:auto;padding:28px 20px 40px;border-right:1px solid var(--rule);font-size:14px}
+nav.toc h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:22px 0 6px}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:2px 0}
+nav.toc a{display:flex;gap:8px;align-items:baseline;text-decoration:none;color:var(--ink);padding:4px 8px;border-radius:6px}
+nav.toc a:hover{background:var(--accent-soft)}
+nav.toc .num{color:var(--muted);font-variant-numeric:tabular-nums;min-width:22px}
+nav.toc .done .num::after{content:" ✓";color:var(--good)}
+.brand{font-weight:700;font-size:17px}
+.brand small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.progress{margin-top:14px;height:6px;background:var(--rule);border-radius:3px;overflow:hidden}
+.progress span{display:block;height:100%;background:var(--accent);width:0}
+.progress-label{font-size:12px;color:var(--muted);margin-top:4px}
+.tools{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+button{font:inherit;font-size:13px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+main{padding:40px 48px 120px;min-width:0}
+header.hero{border-bottom:1px solid var(--rule);padding-bottom:28px;margin-bottom:12px}
+header.hero h1{font-family:var(--serif);font-size:40px;line-height:1.15;margin:0 0 10px}
+header.hero p.lead{font-size:18px;color:var(--muted);max-width:760px;margin:0}
+.meta{font-size:13px;color:var(--muted);margin-top:14px}
+section.module{padding-top:44px;border-top:1px solid var(--rule);margin-top:44px}
+section.module:first-of-type{border-top:none}
+.part-title{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:60px 0 0;font-weight:600}
+h2.mod{font-family:var(--serif);font-size:30px;line-height:1.2;margin:4px 0 6px}
+h2.mod .n{color:var(--muted);font-weight:400;margin-right:8px}
+h3{font-size:19px;margin:30px 0 8px}
+h4{font-size:16px;margin:22px 0 6px}
+p,li{max-width:780px}
+.why{font-size:17px;color:var(--muted);max-width:780px}
+.goals{background:var(--callout);border-radius:10px;padding:14px 18px;margin:18px 0;max-width:780px}
+.goals strong{display:block;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.goals ul{margin:4px 0 0;padding-left:20px}
+.steps{counter-reset:step;list-style:none;padding:0;max-width:800px}
+.steps>li{counter-increment:step;position:relative;padding:2px 0 14px 46px}
+.steps>li::before{content:counter(step);position:absolute;left:0;top:2px;width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+.callout{border-left:3px solid var(--accent);background:var(--callout);padding:12px 16px;border-radius:0 8px 8px 0;margin:18px 0;max-width:780px}
+.callout.qs{border-left-color:var(--good)}
+.callout.warn{border-left-color:var(--warn)}
+.callout .tag{font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--muted);display:block;margin-bottom:2px}
+.callout.qs .tag{color:var(--good)}
+.callout.warn .tag{color:var(--warn)}
+code{font-family:var(--mono);font-size:.9em;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+pre{font-family:var(--mono);font-size:13.5px;background:var(--code-bg);padding:14px 16px;border-radius:8px;overflow-x:auto;max-width:800px}
+.eq{overflow-x:auto;max-width:800px;padding:2px 0}
+table{border-collapse:collapse;margin:14px 0;font-size:14.5px;max-width:820px;width:100%}
+th,td{border-bottom:1px solid var(--rule);padding:7px 10px;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:13px;letter-spacing:.02em}
+.tablewrap{overflow-x:auto;max-width:100%}
+details{border:1px solid var(--rule);border-radius:8px;padding:8px 14px;margin:8px 0;max-width:780px;background:var(--surface)}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:6px}
+figure{margin:22px 0;max-width:780px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.refs{font-size:14px}
+.refs li{margin:3px 0}
+.check{display:flex;align-items:center;gap:8px;margin-top:22px;font-size:14px;color:var(--muted)}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+.svg-ink{fill:var(--ink)} .svg-muted{fill:var(--muted)} .svg-line{stroke:var(--muted)} .svg-rule{stroke:var(--rule)}
+.svg-accent{stroke:var(--accent)} .svg-accent-fill{fill:var(--accent)} .svg-soft{fill:var(--accent-soft)}
+.svg-good{fill:var(--good)} .svg-bad{fill:var(--bad)}
+.menu-btn{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  nav.toc{position:fixed;inset:0 auto 0 0;width:86%;max-width:320px;background:var(--bg);z-index:20;transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.2)}
+  nav.toc.open{transform:none}
+  main{padding:20px 16px 100px}
+  header.hero h1{font-size:30px}
+  h2.mod{font-size:25px}
+  .menu-btn{display:inline-block;position:fixed;top:12px;right:12px;z-index:30}
+}
+@media print{
+  nav.toc,.menu-btn,.tools,.check{display:none}
+  .layout{display:block}
+  main{padding:0}
+  details{border:none;padding:0}
+  details>*{display:block}
+  section.module{break-before:page}
+}
+</style>
+</head>
+<body>
+<button class="menu-btn" id="menuBtn" aria-controls="toc" aria-expanded="false">Contents</button>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Contents">
+  <div class="brand">Q-SPINN Field Study Guide<small>From order books to non-Hermitian generators</small></div>
+  <div class="progress" aria-hidden="true"><span id="progBar"></span></div>
+  <div class="progress-label" id="progLabel">0 of 13 modules done</div>
+  <div class="tools"><button id="themeBtn" type="button">Toggle theme</button><button id="expandBtn" type="button">Show all answers</button><button id="printBtn" type="button">Print / PDF</button></div>
+  <h2>Start</h2>
+  <ol><li><a href="#m0"><span class="num">0</span>How to use this guide</a></li></ol>
+  <h2>Part I · Markets and data</h2>
+  <ol>
+    <li><a href="#m1"><span class="num">1</span>Market microstructure and the order book</a></li>
+    <li><a href="#m2"><span class="num">2</span>The LOB forecasting problem</a></li>
+    <li><a href="#m3"><span class="num">3</span>Evaluating financial ML honestly</a></li>
+  </ol>
+  <h2>Part II · Learning machinery</h2>
+  <ol>
+    <li><a href="#m4"><span class="num">4</span>Sequence models for order books</a></li>
+    <li><a href="#m5"><span class="num">5</span>Spiking neural networks</a></li>
+    <li><a href="#m6"><span class="num">6</span>Conditional computation and routing</a></li>
+    <li><a href="#m7"><span class="num">7</span>Physics-informed and dynamics-aware learning</a></li>
+  </ol>
+  <h2>Part III · Mathematics of dynamics</h2>
+  <ol>
+    <li><a href="#m8"><span class="num">8</span>Linear systems, SDEs and filtering</a></li>
+    <li><a href="#m9"><span class="num">9</span>Complex, Hermitian and non-Hermitian operators</a></li>
+    <li><a href="#m10"><span class="num">10</span>Graphs, phases and lead-lag</a></li>
+    <li><a href="#m11"><span class="num">11</span>Early warning and regime detection</a></li>
+  </ol>
+  <h2>Part IV · Synthesis</h2>
+  <ol>
+    <li><a href="#m12"><span class="num">12</span>Q-SPINN as a case study</a></li>
+    <li><a href="#m13"><span class="num">13</span>Open questions and next steps</a></li>
+    <li><a href="#refs"><span class="num">·</span>Reading list</a></li>
+  </ol>
+</nav>
+
+<main id="top">
+<header class="hero">
+  <h1>Q-SPINN Field Study Guide</h1>
+  <p class="lead">A step-by-step course through the ideas Q-SPINN combines: how order books work, how forecasting models are judged, and how spiking networks, routing, physics-informed learning, stochastic dynamics, non-Hermitian operators and graph phases fit together. Each module teaches the field first, then shows where Q-SPINN uses it and where it falls short.</p>
+  <div class="meta">Version 1 · 15 November 2026 · Written against branch <code>main</code> at commit <code>f4b65b4</code> (v3.1). Project numbers quoted are single-seed and provisional.</div>
+</header>
+
+<!-- ================= MODULE 0 ================= -->
+<section class="module" id="m0" data-mod="0">
+<h2 class="mod"><span class="n">0</span>How to use this guide</h2>
+<p class="why">Thirteen modules, ordered so that each builds on the previous ones. Work through them in order the first time; later, use them as a reference.</p>
+
+<figure>
+<svg viewBox="0 0 760 300" role="img" aria-label="Study path: three foundation tracks converge on the Q-SPINN case study">
+  <defs><marker id="ar0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="svg-muted"/></marker></defs>
+  <text x="20" y="24" class="svg-ink" font-size="15" font-weight="600">Three tracks converge on the case study</text>
+  <g font-size="12.5">
+    <text x="20" y="62" class="svg-muted" font-weight="600">MARKETS</text>
+    <rect x="110" y="44" width="150" height="30" rx="7" fill="none" class="svg-line" stroke-width="1.2"/><text x="185" y="64" text-anchor="middle" class="svg-ink">1 Microstructure</text>
+    <rect x="290" y="44" width="150" height="30" rx="7" fill="none" class="svg-line" stroke-width="1.2"/><text x="365" y="64" text-anchor="middle" class="svg-ink">2 LOB forecasting</text>
+    <rect x="470" y="44" width="150" height="30" rx="7" fill="none" class="svg-line" stroke-width="1.2"/><text x="545" y="64" text-anchor="middle" class="svg-ink">3 Evaluation</text>
+    <text x="20" y="132" class="svg-muted" font-weight="600">LEARNING</text>
+    <rect x="110" y="114" width="150" height="30" rx="7" fill="none" class="svg-line" stroke-width="1.2"/><text x="185" y="134" text-anchor="middle" class="svg-ink">4 Sequence models</text>
+    <rect x="290" y="94" width="150" height="30" rx="7" fill="none" class="svg-line" stroke-width="1.2"/><text x="365" y="114" text-anchor="middle" class="svg-ink">5 Spiking nets</text>
+    <rect x="290" y="134" width="150" height="30" rx="7" fill="none" class="svg-line" stroke-width="1.2"/><text x="365" y="154" text-anchor="middle" class="svg-ink">6 Routing</text>
+    <rect x="470" y="114" width="150" height="30" rx="7" fill="none" class="svg-line" stroke-width="1.2"/><text x="545" y="134" text-anchor="middle" class="svg-ink">7 Physics-informed</text>
+    <text x="20" y="212" class="svg-muted" font-weight="600">MATHS</text>
+    <rect x="110" y="194" width="150" height="30" rx="7" fill="none" class="svg-line" stroke-width="1.2"/><text x="185" y="214" text-anchor="middle" class="svg-ink">8 SDEs, filtering</text>
+    <rect x="290" y="174" width="150" height="30" rx="7" fill="none" class="svg-line" stroke-width="1.2"/><text x="365" y="194" text-anchor="middle" class="svg-ink">9 Operators</text>
+    <rect x="290" y="214" width="150" height="30" rx="7" fill="none" class="svg-line" stroke-width="1.2"/><text x="365" y="234" text-anchor="middle" class="svg-ink">10 Graph phases</text>
+    <rect x="470" y="194" width="150" height="30" rx="7" fill="none" class="svg-line" stroke-width="1.2"/><text x="545" y="214" text-anchor="middle" class="svg-ink">11 Early warning</text>
+    <rect x="648" y="114" width="96" height="70" rx="8" class="svg-soft svg-accent" stroke-width="2"/><text x="696" y="144" text-anchor="middle" class="svg-ink" font-weight="600">12–13</text><text x="696" y="162" text-anchor="middle" class="svg-ink">Q-SPINN</text>
+  </g>
+  <g fill="none" class="svg-line" stroke-width="1.2">
+    <path d="M260 59H290" marker-end="url(#ar0)"/><path d="M440 59H470" marker-end="url(#ar0)"/>
+    <path d="M260 129H275V109H290" marker-end="url(#ar0)"/><path d="M260 129H275V149H290" marker-end="url(#ar0)"/>
+    <path d="M440 109H455V129H470" marker-end="url(#ar0)"/><path d="M440 149H455V129H470" marker-end="url(#ar0)"/>
+    <path d="M260 209H275V189H290" marker-end="url(#ar0)"/><path d="M260 209H275V229H290" marker-end="url(#ar0)"/>
+    <path d="M440 189H455V209H470" marker-end="url(#ar0)"/><path d="M440 229H455V209H470" marker-end="url(#ar0)"/>
+    <path d="M620 59H634V124H648" marker-end="url(#ar0)"/><path d="M620 129H648" marker-end="url(#ar0)"/><path d="M620 209H634V174H648" marker-end="url(#ar0)"/>
+  </g>
+  <text x="20" y="280" class="svg-muted" font-size="12">Within a track, go left to right. Tracks can be studied in parallel.</text>
+</svg>
+<figcaption>Study path. Modules 1–3 are prerequisites for judging any result; 5–9 explain the model; 10–11 explain its multi-asset and warning claims.</figcaption>
+</figure>
+
+<h3>What each module contains</h3>
+<ul>
+<li><strong>Why it matters</strong>: one paragraph on the problem the field solves.</li>
+<li><strong>Learning goals</strong>: what you should be able to do afterwards.</li>
+<li><strong>Step-by-step concepts</strong>: the ideas in the order you need them, with the key equations.</li>
+<li><strong>In Q-SPINN</strong> (green boxes): where the project uses the idea, with file names.</li>
+<li><strong>Pitfalls</strong> (amber boxes): mistakes the field, or this project, has already made.</li>
+<li><strong>Check yourself</strong>: questions with hidden answers. Try them before opening.</li>
+<li><strong>Read next</strong>: the two or three sources to go to first.</li>
+</ul>
+<p>Prerequisites: undergraduate linear algebra (eigenvalues, symmetric matrices), probability (expectation, variance, conditional probability), calculus up to ordinary differential equations, and basic PyTorch. Complex numbers are used from Module 9 onward; a one-page refresher is included there.</p>
+<p>Tick the box at the end of each module to track progress. It is saved in this browser only.</p>
+</section>
+
+<div class="part-title">Part I · Markets and data</div>
+
+<!-- ================= MODULE 1 ================= -->
+<section class="module" id="m1" data-mod="1">
+<h2 class="mod"><span class="n">1</span>Market microstructure and the order book</h2>
+<p class="why">Microstructure studies how prices form trade by trade. Every feature Q-SPINN reads, and every label it predicts, is defined by the mechanics of a limit order book. Without those mechanics you cannot tell a real signal from an artefact of how prices are recorded.</p>
+<div class="goals"><strong>Learning goals</strong><ul>
+<li>Describe a limit order book and the three things that change it: limit orders, cancellations and market orders.</li>
+<li>Compute mid-price, spread, depth, book imbalance and order-flow imbalance from a snapshot.</li>
+<li>Explain event time vs calendar time, and why it matters for models.</li>
+<li>List the stylised facts any model of high-frequency data must respect.</li></ul></div>
+
+<h3>Step by step</h3>
+<ol class="steps">
+<li><strong>The book.</strong> A limit order book (LOB) is two sorted queues. <em>Bids</em> are offers to buy at or below a price; <em>asks</em> are offers to sell at or above. Level 1 is the best bid \(p^b_1\) and best ask \(p^a_1\); level \(k\) is the \(k\)-th best price with its total resting volume \(q_k\).</li>
+<li><strong>What changes it.</strong> A <em>limit order</em> adds volume at a price. A <em>cancellation</em> removes it. A <em>market order</em> trades immediately against the opposite side, eating through levels if it is large. Each of these is an <em>event</em>.</li>
+<li><strong>Reference prices.</strong>
+<div class="eq">$$m_t=\tfrac12\left(p^a_{1,t}+p^b_{1,t}\right),\qquad s_t=p^a_{1,t}-p^b_{1,t},\qquad \mu_t=\frac{p^a_1 q^b_1+p^b_1 q^a_1}{q^a_1+q^b_1}$$</div>
+The mid-price \(m\) is the usual prediction target. The spread \(s\) is the cost of immediacy. The micro-price \(\mu\) weights each side by the <em>opposite</em> queue: a thin ask queue makes an up-move more likely.</li>
+<li><strong>Imbalance.</strong> <em>Book imbalance</em> is a static snapshot measure, \(I=(Q^b-Q^a)/(Q^b+Q^a)\). <em>Order-flow imbalance</em> (OFI, Cont, Kukanov and Stoikov 2014) is dynamic: it sums the signed changes in best-level queues between events. Over short intervals it explains price changes roughly linearly, with a slope inversely related to depth:
+<div class="eq">$$\Delta m_t\approx \frac{\beta}{D_t}\,\mathrm{OFI}_t+\varepsilon_t$$</div></li>
+<li><strong>Price impact.</strong> Trading moves prices against you. Impact is concave in size (the well-known square-root law for metaorders) and partly transient. That is why depth matters as a feature.</li>
+<li><strong>Time.</strong> Events arrive irregularly, in bursts. <em>Calendar time</em> uses seconds; <em>event time</em> advances one step per book update. Many models (and FI-2010) use event time, which compresses quiet periods and stretches busy ones. Clark (1973) and Ané and Geman (2000) showed returns look closer to Gaussian when measured in a business, or "transaction", clock.</li>
+<li><strong>Stylised facts.</strong> Returns have heavy tails. Volatility clusters (calm and busy periods persist). The signs of order flow have long memory (Lillo and Farmer). There is intraday seasonality (busier at open and close). At the tick scale, returns are negatively autocorrelated because of bid-ask bounce. A model that ignores these can still fit, but it will be judged against baselines that exploit them.</li>
+<li><strong>Trades-only data.</strong> Many crypto datasets have trades but no book. From trades you get <em>signed volume</em> (buyer- vs seller-initiated) but not true OFI, which needs queue changes. Empty seconds must be filled causally (last observed price) and flagged.</li>
+</ol>
+
+<figure>
+<svg viewBox="0 0 760 250" role="img" aria-label="A limit order book: bids below the mid, asks above, depth as bar length">
+  <text x="20" y="24" class="svg-ink" font-size="15" font-weight="600">The book is two queues; the spread is the gap between them</text>
+  <g font-size="12">
+    <text x="190" y="52" text-anchor="end" class="svg-muted">Bid volume</text>
+    <text x="380" y="52" text-anchor="middle" class="svg-muted">Price</text>
+    <text x="570" y="52" class="svg-muted">Ask volume</text>
+    <!-- asks -->
+    <rect x="420" y="64" width="210" height="18" class="svg-bad" opacity=".35"/><text x="380" y="77" text-anchor="middle" class="svg-ink">100.05</text>
+    <rect x="420" y="86" width="140" height="18" class="svg-bad" opacity=".35"/><text x="380" y="99" text-anchor="middle" class="svg-ink">100.04</text>
+    <rect x="420" y="108" width="60" height="18" class="svg-bad" opacity=".55"/><text x="380" y="121" text-anchor="middle" class="svg-ink" font-weight="600">100.03</text>
+    <text x="490" y="121" class="svg-muted">best ask, level 1</text>
+    <!-- spread -->
+    <line x1="300" y1="133" x2="460" y2="133" stroke-dasharray="3 3" class="svg-line"/>
+    <text x="470" y="137" class="svg-muted">mid 100.02 · spread 0.02</text>
+    <!-- bids -->
+    <rect x="200" y="140" width="140" height="18" class="svg-good" opacity=".55"/><text x="380" y="153" text-anchor="middle" class="svg-ink" font-weight="600">100.01</text>
+    <text x="190" y="153" text-anchor="end" class="svg-muted">best bid, level 1</text>
+    <rect x="150" y="162" width="190" height="18" class="svg-good" opacity=".35"/><text x="380" y="175" text-anchor="middle" class="svg-ink">100.00</text>
+    <rect x="110" y="184" width="230" height="18" class="svg-good" opacity=".35"/><text x="380" y="197" text-anchor="middle" class="svg-ink">99.99</text>
+  </g>
+  <text x="20" y="236" class="svg-muted" font-size="12">Here the bid queue at level 1 is larger than the ask queue: imbalance &gt; 0, micro-price above the mid, an up-tick slightly more likely.</text>
+</svg>
+<figcaption>Illustrative three-level book. FI-2010 records ten levels per side.</figcaption>
+</figure>
+
+<div class="callout qs"><span class="tag">In Q-SPINN</span>FI-2010 rows give 10 levels × (price, volume) × 2 sides = 40 raw values plus 104 derived features (spreads, mid-prices, differences, accumulated volumes, intensities). The v3 framework defines its own 5-variable state (imbalance, momentum, liquidity, realised volatility, book concentration), but the code does not use it. Exp C works from Binance <em>trades</em>, so its <code>signed_volume</code> was renamed from <code>ofi</code>: it is not order-flow imbalance. The live demo (<code>lob_extractor.py</code>) rebuilds FI-2010-style features from Binance top-20 depth.</div>
+<div class="callout warn"><span class="tag">Pitfall</span>Averaging trade prices within a second smooths the series and creates positive lag-1 autocorrelation that is not real predictability. Exp C's diagnostics found lag-1 autocorrelation of 0.44 in mean-price mode; that is why a last-trade price mode was added.</div>
+
+<h3>Check yourself</h3>
+<details><summary>Best bid 99.98 × 500, best ask 100.00 × 100. Compute mid, spread and micro-price. Which way does the micro-price lean, and why?</summary>Mid = 99.99, spread = 0.02. Micro-price = (100.00·500 + 99.98·100)/600 ≈ 99.9967. It leans toward the ask, because the small ask queue is more likely to be depleted first, which would move the mid up.</details>
+<details><summary>Why can't you compute true OFI from a trades-only feed?</summary>OFI needs changes in resting queue sizes at the best levels, including additions and cancellations, which never appear as trades. Trades show only executed, signed volume.</details>
+<details><summary>Give one reason event time can help a model and one way it can hurt.</summary>Help: it normalises activity bursts, so one step means "one thing happened". Hurt: it discards the information in waiting times (a long pause is itself a signal), and it makes different assets' clocks incompatible in a multi-asset model.</details>
+
+<h4>Read next</h4>
+<ul class="refs"><li>Bouchaud, Bonart, Donier and Gould, <em>Trades, Quotes and Prices</em> (Cambridge University Press, 2018): chapters on the LOB and impact.</li>
+<li>Cont, Kukanov and Stoikov, "The price impact of order book events", <em>J. Financial Econometrics</em> 12(1), 2014.</li>
+<li>Gould et al., "Limit order books", <em>Quantitative Finance</em> 13(11), 2013 (survey).</li></ul>
+<label class="check"><input type="checkbox" data-done="1"> I've finished Module 1</label>
+</section>
+
+<!-- ================= MODULE 2 ================= -->
+<section class="module" id="m2" data-mod="2">
+<h2 class="mod"><span class="n">2</span>The LOB forecasting problem</h2>
+<p class="why">"Predict the next price move" sounds simple. In practice, results hinge on exactly how the label, horizon, data split and benchmark are defined. Most published LOB numbers can't be compared with each other for that reason.</p>
+<div class="goals"><strong>Learning goals</strong><ul>
+<li>State the standard 3-class mid-price direction task and its labelling choices.</li>
+<li>Describe FI-2010 and its Setup 1 / Setup 2 protocols.</li>
+<li>Explain why class balance, horizon and smoothing change reported accuracy.</li>
+<li>Know the landmark models and what later benchmark studies found about them.</li></ul></div>
+
+<h3>Step by step</h3>
+<ol class="steps">
+<li><strong>The task.</strong> Given the last \(T\) book snapshots \(x_{t-T+1},\dots,x_t\), predict whether the mid-price will be <em>down</em>, <em>flat</em> or <em>up</em> \(k\) steps ahead.</li>
+<li><strong>Labelling.</strong> A common rule compares a smoothed future mid to the current one, with a threshold \(\alpha\):
+<div class="eq">$$\ell_t=\frac{\tfrac1k\sum_{i=1}^{k}m_{t+i}-m_t}{m_t},\qquad y_t=\begin{cases}\text{up}&\ell_t>\alpha\\ \text{down}&\ell_t<-\alpha\\ \text{flat}&\text{otherwise}\end{cases}$$</div>
+Smoothing over the horizon makes labels easier and more persistent. Alternatively, thresholds are set by training-set terciles so the classes are balanced. Change \(\alpha\) or \(k\) and the class balance, and so the "accuracy", changes.</li>
+<li><strong>FI-2010.</strong> Ntakaris et al. (2018) released the first public LOB benchmark: 5 stocks on Nasdaq Nordic Helsinki, 10 trading days in June 2010, roughly 4 million events, 10 book levels, 144 features per row, normalised versions (z-score, min-max, decimal), with and without auction periods. Labels are provided at several horizons.</li>
+<li><strong>Setup 1 vs Setup 2.</strong> The dataset ships as anchored cross-validation folds. Setup 1 uses the folds day by day. Setup 2 trains on the first 7 days and tests on the last 3. The trap: the training files of later folds contain the earlier days again, so concatenating folds repeats days and can put test days into training.</li>
+<li><strong>Landmark models.</strong> Early work used SVMs and ridge regression. CNNs and LSTMs followed (Tsantekidis et al. 2017). <strong>DeepLOB</strong> (Zhang, Zohren and Roberts 2019) stacks convolutions across price levels, an inception module across time scales and an LSTM, and became the standard baseline. Attention and transformer variants followed (e.g. TransLOB).</li>
+<li><strong>What benchmark studies found.</strong> Re-evaluations such as LOBCAST (Prata et al. 2024) retrained many published models on common protocols. They found rankings unstable and much weaker performance on newer, more liquid stocks than on FI-2010. Takeaway: a gain on FI-2010 alone is weak evidence.</li>
+<li><strong>From accuracy to money.</strong> A direction forecast is useful only if it survives spread, fees and latency. "Flat" is often the most common class, and up/down predictions inside the spread cannot be traded. Research papers usually stop at F1; be clear about that limitation.</li>
+</ol>
+<div class="callout qs"><span class="tag">In Q-SPINN</span>Exp B uses FI-2010 NoAuction z-score data, 20-step windows, horizons k = 10/20/50. v3.0 concatenated Train CF1…CF9, which repeats days; that is the main reason its 80% accuracy was retracted. v3.1 uses Setup 2 as train days 1–6 / validation day 7 / test days 8–10, builds windows inside each stock-day segment, and purges the last k rows of each segment. Exp C's 5-second BTC label uses training-span terciles.</div>
+<div class="callout warn"><span class="tag">Pitfall</span>With tercile thresholds on 1-second crypto data, the "flat" band in Exp C is about ±$0.005 on an ~$80,000 price: effectively "no trade happened". A model can score well above chance by recognising quiet periods, which is not forecasting.</div>
+
+<h3>Check yourself</h3>
+<details><summary>A paper reports 83% accuracy on FI-2010 k=10. What three things must you know before comparing it to 80%?</summary>Which setup and split (and whether days repeat), the label definition and threshold (which sets class balance and the majority baseline), and the metric (accuracy vs macro-F1), ideally with intervals over seeds.</details>
+<details><summary>Why does smoothing the future mid over k steps make labels easier?</summary>Averaging reduces noise and makes consecutive labels overlap heavily, so labels are persistent. The current trend then predicts the label well, and neighbouring windows share most of their label support.</details>
+
+<h4>Read next</h4>
+<ul class="refs"><li>Ntakaris, Magris, Kanniainen, Gabbouj and Iosifidis, "Benchmark dataset for mid-price forecasting of limit order book data with machine learning methods", <em>J. Forecasting</em> 37(8), 2018 (arXiv 1705.03233).</li>
+<li>Zhang, Zohren and Roberts, "DeepLOB: Deep convolutional neural networks for limit order books", <em>IEEE Trans. Signal Processing</em> 67(11), 2019.</li>
+<li>Prata et al., "LOB-based deep learning models for stock price trend prediction: a benchmark study", <em>Artificial Intelligence Review</em>, 2024.</li></ul>
+<label class="check"><input type="checkbox" data-done="2"> I've finished Module 2</label>
+</section>
+
+<!-- ================= MODULE 3 ================= -->
+<section class="module" id="m3" data-mod="3">
+<h2 class="mod"><span class="n">3</span>Evaluating financial ML honestly</h2>
+<p class="why">Financial time series are autocorrelated, non-stationary and easy to leak. Most impressive-looking results in this area fail because of evaluation, not modelling. This module is the toolkit for not fooling yourself.</p>
+<div class="goals"><strong>Learning goals</strong><ul>
+<li>Spot the common forms of leakage in time-series pipelines.</li>
+<li>Apply purging, embargo and walk-forward splits.</li>
+<li>Choose metrics for imbalanced classes and probabilistic forecasts.</li>
+<li>Put honest intervals on a score with a block bootstrap and several seeds.</li></ul></div>
+
+<h3>Step by step</h3>
+<ol class="steps">
+<li><strong>Leakage types.</strong> (a) <em>Split leakage</em>: the same period in train and test. (b) <em>Label leakage</em>: a training label's look-ahead window overlaps the test period. (c) <em>Preprocessing leakage</em>: scalers, thresholds or encoders fitted on all data. (d) <em>Selection leakage</em>: picking hyperparameters, epochs or thresholds on test. (e) <em>Model leakage</em>: a component that sees the target, such as a non-causal residual.</li>
+<li><strong>Purging and embargo</strong> (López de Prado 2018). Drop training samples whose label window overlaps the test window (purge), and add a gap after the test block (embargo), so autocorrelation cannot carry information across.</li>
+<li><strong>Walk-forward.</strong> Train on the past, test on the next block, roll forward. One split gives one number; several rolling splits show variability over regimes.</li>
+<li><strong>Metrics.</strong> Accuracy rewards predicting the majority. <em>Macro-F1</em> averages per-class F1, so every class counts:
+<div class="eq">$$F_1^{(c)}=\frac{2\,TP_c}{2\,TP_c+FP_c+FN_c},\qquad \text{macro-}F_1=\frac1C\sum_c F_1^{(c)}$$</div>
+For rare events use AUPRC, not just AUROC, because AUROC can look good when positives are rare. For probabilities use the Brier score and a reliability (calibration) curve.</li>
+<li><strong>Baselines.</strong> Always report majority class, a persistence or naive rule (for example "the label follows the sign of the last return"), and a strong standard model trained on the same split with the same budget and the same input features.</li>
+<li><strong>Intervals.</strong> Neighbouring windows are not independent, so the ordinary bootstrap gives intervals that are too narrow. A <em>moving-block bootstrap</em> (Künsch 1989) resamples contiguous blocks; blocks should not cross day or stock boundaries. Combine it with several random seeds, which capture training variance.</li>
+<li><strong>Paired comparisons.</strong> To claim model A beats B, bootstrap the <em>difference</em> on the same resampled blocks, and check the interval excludes zero. Two overlapping marginal intervals neither prove nor disprove a difference.</li>
+<li><strong>Multiple testing.</strong> Trying many variants and reporting the best inflates results. Pre-register the comparison, or adjust for the number tried (the "deflated Sharpe ratio" idea).</li>
+</ol>
+<div class="callout qs"><span class="tag">In Q-SPINN</span>v3.1 implements most of this: segment-aware windows and purging (<code>qspinn_core.window_starts</code>), training-only encoder thresholds and label cut-offs, segment-aware block bootstrap and paired differences (<code>stats.py</code>), validation-only routing thresholds, majority macro-F1, a naive past-return baseline, and run fingerprints so a stale checkpoint is never resumed. Remaining gaps: one seed so far, one validation day, and DeepLOB sees 40 features while Q-SPINN sees 144.</div>
+<div class="callout warn"><span class="tag">Pitfall</span>Provenance is part of evaluation. If segment boundaries are inferred by a heuristic but recorded as "authoritative", every downstream number inherits an invisible assumption. Record how data was derived, honestly.</div>
+
+<h3>Check yourself</h3>
+<details><summary>A scaler is fitted on the full dataset before splitting. Why is that leakage, if the scaler never sees labels?</summary>Its mean and variance include test-period values, so the training inputs are shaped by the future distribution. In non-stationary data this can noticeably shift results.</details>
+<details><summary>Why is AUROC 0.8 on an event with 4% prevalence not necessarily useful?</summary>AUROC counts ranking over all pairs and is dominated by the many negatives. Precision at useful recall can still be poor; AUPRC and false alarms per unit time show that.</details>
+<details><summary>Model A: F1 0.80 [0.78, 0.82]. Model B: 0.79 [0.77, 0.81]. Is A better?</summary>You can't tell from marginal intervals. Bootstrap the paired difference A − B on the same resamples; if its interval excludes 0, A is better on this data.</details>
+
+<h4>Read next</h4>
+<ul class="refs"><li>López de Prado, <em>Advances in Financial Machine Learning</em> (Wiley, 2018): chapters 7 (cross-validation) and 11–14 (backtesting).</li>
+<li>Künsch, "The jackknife and the bootstrap for general stationary observations", <em>Annals of Statistics</em> 17(3), 1989; Politis and Romano, "The stationary bootstrap", <em>JASA</em> 89, 1994.</li>
+<li>Saito and Rehmsmeier, "The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets", <em>PLOS ONE</em>, 2015.</li></ul>
+<label class="check"><input type="checkbox" data-done="3"> I've finished Module 3</label>
+</section>
+
+<div class="part-title">Part II · Learning machinery</div>
+
+<!-- ================= MODULE 4 ================= -->
+<section class="module" id="m4" data-mod="4">
+<h2 class="mod"><span class="n">4</span>Sequence models for order books</h2>
+<p class="why">Before adding spikes or physics, know what standard sequence models do with LOB windows. They are the baselines Q-SPINN must beat, and their inductive biases explain what each new component is meant to add.</p>
+<div class="goals"><strong>Learning goals</strong><ul>
+<li>Explain how LSTMs, convolutional models and attention process a window of snapshots.</li>
+<li>Describe DeepLOB's architecture and why it treats price levels spatially.</li>
+<li>Explain what "equal budget, untuned" comparisons do and don't show.</li></ul></div>
+<h3>Step by step</h3>
+<ol class="steps">
+<li><strong>Windows.</strong> Input is a tensor \(T\times F\): \(T\) time steps (Q-SPINN uses 20), \(F\) features (144). The model maps it to 3 logits; training uses cross-entropy, often class-weighted.</li>
+<li><strong>LSTM.</strong> A gated recurrence keeps a cell state \(c_t\) updated by input, forget and output gates. It is good at moderate-range dependencies and simple to train, and is a fair generic baseline.</li>
+<li><strong>Convolutions across levels.</strong> DeepLOB first convolves across each price level's (price, volume) pairs, then across bid/ask, then across levels, learning microstructure features such as imbalance automatically. Its inception module then mixes several time scales, and an LSTM summarises.</li>
+<li><strong>Attention.</strong> Transformers relate every step to every other. They are powerful on long windows, data-hungry, and costly per step.</li>
+<li><strong>Compute.</strong> Cost scales with window length × model width per prediction. High-frequency settings care about tail latency per event, not just throughput. This motivates cheap-first architectures (Module 6).</li>
+<li><strong>Fair comparison.</strong> Same windows, split, features, optimiser, early-stopping rule and epoch budget. "Untuned for everyone" is fair but low-powered: every model is probably below its best, so state it as a limitation.</li>
+</ol>
+<div class="callout qs"><span class="tag">In Q-SPINN</span><code>LSTMBaseline</code> (in Exp B <code>train.py</code>) and <code>baselines.DeepLOB</code> are trained by one shared loop with the hybrid's total epoch budget. On the single corrected run, LSTM scored 0.723 and DeepLOB 0.707 macro-F1, against 0.787 for Q-SPINN's SNN alone and 0.802 for its heavy path alone. Caveat: DeepLOB reads only the first 40 raw columns.</div>
+<h3>Check yourself</h3>
+<details><summary>Why might DeepLOB underperform a simpler model on the 144-feature FI-2010 input?</summary>In this implementation DeepLOB sees only the 40 raw book values and must learn derived features itself under a limited, untuned budget, while other models get the 104 handcrafted features for free.</details>
+<h4>Read next</h4>
+<ul class="refs"><li>Hochreiter and Schmidhuber, "Long short-term memory", <em>Neural Computation</em>, 1997.</li>
+<li>Zhang, Zohren and Roberts, DeepLOB (2019), sections III–IV.</li>
+<li>Wallbridge, "Transformers for limit order books", arXiv 2003.00130, 2020.</li></ul>
+<label class="check"><input type="checkbox" data-done="4"> I've finished Module 4</label>
+</section>
+
+<!-- ================= MODULE 5 ================= -->
+<section class="module" id="m5" data-mod="5">
+<h2 class="mod"><span class="n">5</span>Spiking neural networks</h2>
+<p class="why">Spiking neural networks (SNNs) compute with discrete events, like biological neurons. On neuromorphic hardware, work and energy scale with how often neurons spike, which makes SNNs attractive as an always-on, low-power first stage. Training them needs one trick: the surrogate gradient.</p>
+<div class="goals"><strong>Learning goals</strong><ul>
+<li>Derive the discrete leaky integrate-and-fire (LIF) update, including irregular time steps.</li>
+<li>Explain why spikes block gradients and how surrogate gradients fix it.</li>
+<li>Compare rate, temporal and delta encodings.</li>
+<li>Explain why SNN efficiency shows on neuromorphic chips but often not on GPUs.</li></ul></div>
+<h3>Step by step</h3>
+<ol class="steps">
+<li><strong>Continuous LIF.</strong> The membrane potential \(V\) leaks toward rest and integrates input current \(I\):
+<div class="eq">$$\tau_m\frac{dV}{dt}=-V+R\,I(t),\qquad V\ge\theta\;\Rightarrow\;\text{spike, then reset}$$</div></li>
+<li><strong>Exact discretisation.</strong> With the input held constant over a step of length \(\Delta t_n\), the leak is a decay factor:
+<div class="eq">$$\beta_n=e^{-\Delta t_n/\tau_m},\qquad v_n=\beta_n v_{n-1}+W x_n-S_{n-1}\,v_{\text{reset}},\qquad S_n=\mathbf 1[v_n\ge\theta]$$</div>
+With irregular events, \(\Delta t_n\) varies: a long gap means more forgetting. A fixed \(\beta\) silently assumes evenly spaced events.</li>
+<li><strong>The gradient problem.</strong> \(\partial S/\partial v\) is zero everywhere except at the threshold, where it is undefined. Backpropagation gets no signal.</li>
+<li><strong>Surrogate gradients.</strong> Keep the hard step in the forward pass, but use a smooth derivative in the backward pass, for example a fast sigmoid or arctan:
+<div class="eq">$$\frac{\partial S}{\partial v}\approx\frac{1}{1+(\pi\alpha (v-\theta)/2)^2}\cdot\frac{\alpha}{2}$$</div>
+The slope \(\alpha\) trades gradient sharpness against vanishing. It is normally a fixed hyperparameter.</li>
+<li><strong>Encoding.</strong> <em>Rate</em> coding: intensity becomes spike frequency (needs many steps). <em>Temporal</em> coding: information in spike timing. <em>Delta</em> (change) coding: spike only when a feature changes by more than a threshold, positive and negative channels. Delta coding is natural for order books, where most features don't change every event.</li>
+<li><strong>Readout.</strong> Classification often uses a non-spiking leaky integrator on the last layer, read out at the final step.</li>
+<li><strong>Efficiency, honestly.</strong> On neuromorphic chips (Intel Loihi, SpiNNaker), cost scales with synaptic operations: spikes × fan-out. On a GPU, an SNN runs a dense time loop, and sparsity is rarely exploited. A Python-level loop over time steps can easily be <em>slower</em> than a batched dense model. Report synaptic operations or energy estimates, not only GPU wall-clock.</li>
+</ol>
+<figure>
+<svg viewBox="0 0 760 230" role="img" aria-label="LIF membrane potential rises with input, spikes at threshold and resets">
+  <text x="20" y="24" class="svg-ink" font-size="15" font-weight="600">A LIF neuron integrates, leaks, fires and resets</text>
+  <line x1="60" y1="190" x2="720" y2="190" class="svg-line"/>
+  <line x1="60" y1="70" x2="720" y2="70" class="svg-accent" stroke-dasharray="5 4"/>
+  <text x="724" y="74" class="svg-accent-fill" font-size="12">θ</text>
+  <path d="M60 190 C110 160 140 120 180 72 L180 190 C220 175 250 160 300 150 C340 145 360 160 400 165 C440 140 470 100 500 70 L500 190 C540 170 580 150 620 120 C650 105 680 110 720 120" fill="none" class="svg-accent" stroke-width="2"/>
+  <g class="svg-accent-fill"><rect x="178" y="40" width="4" height="18"/><rect x="498" y="40" width="4" height="18"/></g>
+  <text x="66" y="210" class="svg-muted" font-size="12">time →</text>
+  <text x="250" y="140" class="svg-muted" font-size="12">leak pulls v down</text>
+  <text x="188" y="52" class="svg-muted" font-size="12">spike</text>
+  <text x="20" y="74" class="svg-muted" font-size="12">v</text>
+</svg>
+<figcaption>Schematic membrane trace. With irregular events, the amount of leak between steps depends on the actual time gap.</figcaption>
+</figure>
+<div class="callout qs"><span class="tag">In Q-SPINN</span><code>SpikeEncoder</code> (delta coding, threshold = 1.5 × training-mean |Δx| per feature, up and down channels) → two <code>IrregularLIFLayer</code>s of 64 units (learned τ, leak \(e^{-\Delta t/\tau}\), arctan surrogate with fixed slope) → a <code>LeakyReadout</code> cheap head and a gate head. FI-2010 has no timestamps, so Δt = 1 throughout and the "irregular" feature is unused in Exp B. Measured on an RTX 3060, the SNN took 1.14 s per 20k windows against 0.38 s for the heavy path, because of the Python time loop.</div>
+<div class="callout warn"><span class="tag">Pitfall</span>A threshold computed per batch (as in v3.0) makes a sample's spikes depend on its batch-mates and differ between training and test. Fit thresholds once, on training data, and store them with the model.</div>
+<h3>Check yourself</h3>
+<details><summary>What happens to \(\beta_n\) and the membrane memory when \(\Delta t_n\to\infty\)? When \(\Delta t_n\to 0\)?</summary>\(\beta\to0\): the neuron forgets everything, as after a long pause. \(\beta\to1\): no leak; inputs accumulate as if simultaneous.</details>
+<details><summary>Why is the surrogate slope often fixed rather than learned?</summary>Learning it lets the optimiser flatten or sharpen gradients to game the loss, which destabilises training. The true forward function doesn't depend on it, so it is a training hyperparameter, not a model parameter.</details>
+<h4>Read next</h4>
+<ul class="refs"><li>Neftci, Mostafa and Zenke, "Surrogate gradient learning in spiking neural networks", <em>IEEE Signal Processing Magazine</em> 36(6), 2019.</li>
+<li>Eshraghian et al., "Training spiking neural networks using lessons from deep learning", <em>Proceedings of the IEEE</em> 111(9), 2023 (snnTorch).</li>
+<li>Davies et al., "Loihi: a neuromorphic manycore processor with on-chip learning", <em>IEEE Micro</em> 38(1), 2018.</li></ul>
+<label class="check"><input type="checkbox" data-done="5"> I've finished Module 5</label>
+</section>
+
+<!-- ================= MODULE 6 ================= -->
+<section class="module" id="m6" data-mod="6">
+<h2 class="mod"><span class="n">6</span>Conditional computation and routing</h2>
+<p class="why">Why run an expensive model on every input when most inputs are easy? Cascades, early exits and mixtures of experts all route inputs to computation. The field's main lesson: simple confidence-based routing is a very strong baseline, and learned routers must beat it.</p>
+<div class="goals"><strong>Learning goals</strong><ul>
+<li>Distinguish cascades, early exit, mixture of experts and learning to defer.</li>
+<li>Explain hard vs soft routing and the straight-through estimator.</li>
+<li>Set a routing budget on validation and evaluate a router fairly.</li>
+<li>Explain why routing may not save wall-clock time.</li></ul></div>
+<h3>Step by step</h3>
+<ol class="steps">
+<li><strong>Cascades.</strong> Run a cheap model first and escalate only uncertain inputs (Viola and Jones 2001 for face detection). The simplest escalation score is the cheap model's uncertainty, \(1-\max_c p_c(x)\).</li>
+<li><strong>Early exit.</strong> Attach classifiers to intermediate layers and stop when confident (BranchyNet, 2016). This is the same principle inside a single network.</li>
+<li><strong>Mixture of experts (MoE).</strong> A gate weights or selects experts: \(\hat y=\sum_e g_e(x)f_e(x)\) (Jacobs et al. 1991). Sparse MoE (Shazeer et al. 2017; Switch Transformer, Fedus et al. 2022) activates only the top-k experts and adds load-balancing losses.</li>
+<li><strong>Hard routing and gradients.</strong> A binary gate \(g\in\{0,1\}\) has no gradient. The <em>straight-through estimator</em> (Bengio et al. 2013) uses the hard value forward and passes a gradient as if it were soft:
+<div class="eq">$$\hat y=\mathrm{where}(g,h,c)+\big(g-\mathrm{sg}(g)\big)\,\mathrm{sg}(h-c)$$</div>
+where sg is stop-gradient. The second term is zero in value but gives \(\partial\hat y/\partial g=h-c\).</li>
+<li><strong>What should the gate learn?</strong> Not "is this input hard" or "is the market volatile", but "will the expensive model <em>improve</em> the prediction here". This is the <em>learning to defer</em> view (Madras et al. 2018; Mozannar and Sontag 2020). The target is the per-sample benefit \(b_i=\mathrm{CE}_{\text{cheap}}-\mathrm{CE}_{\text{heavy}}\), estimated on held-out data, because on training data the heavy model has overfit.</li>
+<li><strong>Budgets.</strong> Choose a routed fraction \(\rho\). Set the score threshold on validation so that a fraction \(\rho\) is routed, freeze it, and evaluate on test. Plot F1 against \(\rho\) for every router, including random routing: random gives a straight line between cheap-only and heavy-only F1, and any router worth having must sit above it.</li>
+<li><strong>Does it save time?</strong> Routing saves work only if (a) the cheap stage is much cheaper than the heavy one, (b) gather/scatter overhead is small, and (c) batches still fill the hardware. On GPUs, dense batched computation is often faster than sparse conditional computation at small fractions. Measure end-to-end latency, with warm-up and enough repetitions, on the target hardware.</li>
+</ol>
+<div class="callout qs"><span class="tag">In Q-SPINN</span><code>route_exact</code> implements the straight-through hand-over; <code>QSPINN.infer</code> calls the heavy expert only on selected rows. Stage C trains the gate head on either a trailing-volatility flag (<code>legacy</code>) or a benefit target (<code>benefit</code>). In the routing study (k=10, seed 0), routing by SNN confidence raised validation F1 from 0.787 to 0.798 at 20% routed. The learned gate and the benefit head fell <em>below</em> random routing at every budget, and on the GPU, routing was slower than running the heavy model densely.</div>
+<div class="callout warn"><span class="tag">Pitfall</span>A low gate rate is not a compute saving. "The gate fires on 1% of ticks, so we save 99% of compute" ignores the cost of the gate itself, routing overhead, and whether the routed 1% actually needed the expert.</div>
+<h3>Check yourself</h3>
+<details><summary>Cheap F1 = 0.787, heavy F1 = 0.802. What F1 does random routing of 20% give, approximately?</summary>About 0.787 + 0.2 × (0.802 − 0.787) = 0.790, assuming errors spread evenly. A useful router must clearly beat that at 20%.</details>
+<details><summary>Why can a confidence cascade beat the heavy model alone?</summary>The two experts make different errors. Where the cheap model is confident it is often right, possibly more often than the heavy model on those inputs. Routing only uncertain inputs combines the strengths of both.</details>
+<h4>Read next</h4>
+<ul class="refs"><li>Shazeer et al., "Outrageously large neural networks: the sparsely-gated mixture-of-experts layer", ICLR 2017.</li>
+<li>Bengio, Léonard and Courville, "Estimating or propagating gradients through stochastic neurons for conditional computation", arXiv 1308.3432, 2013.</li>
+<li>Mozannar and Sontag, "Consistent estimators for learning to defer to an expert", ICML 2020.</li></ul>
+<label class="check"><input type="checkbox" data-done="6"> I've finished Module 6</label>
+</section>
+
+<!-- ================= MODULE 7 ================= -->
+<section class="module" id="m7" data-mod="7">
+<h2 class="mod"><span class="n">7</span>Physics-informed and dynamics-aware learning</h2>
+<p class="why">Physics-informed learning adds known structure (equations, conservation laws, symmetries) to neural networks. In science it improves data efficiency. In finance there is no known law, so the honest question is whether imposed structure helps prediction, and how you would know.</p>
+<div class="goals"><strong>Learning goals</strong><ul>
+<li>Explain PINN residual losses and their known failure modes.</li>
+<li>Contrast soft constraints (loss terms) with hard structure (architecture).</li>
+<li>Connect neural ODEs, Hamiltonian networks and Koopman / DMD methods.</li>
+<li>Design ablations that test whether physics terms help.</li></ul></div>
+<h3>Step by step</h3>
+<ol class="steps">
+<li><strong>PINNs.</strong> Raissi, Perdikaris and Karniadakis (2019) fit a network \(u_\theta(x,t)\) to data while penalising the residual of a known PDE \(\mathcal N[u]=0\) at collocation points:
+<div class="eq">$$\mathcal L=\mathcal L_{\text{data}}+\lambda\,\frac1{N_c}\sum_{j}\big\|\mathcal N[u_\theta](x_j,t_j)\big\|^2$$</div></li>
+<li><strong>Failure modes.</strong> Residual and data losses compete. Stiff or multi-scale problems train poorly (Krishnapriyan et al. 2021; Wang et al. 2021 on gradient pathologies). The model can also satisfy the residual trivially, for example by shrinking the state to zero.</li>
+<li><strong>Soft vs hard structure.</strong> A loss term asks the model to respect a property; a parameterisation guarantees it. A Hermitian matrix built as \(\tfrac12(M+M^\dagger)\) is always Hermitian, so "measuring" its Hermiticity proves nothing about data.</li>
+<li><strong>Neural ODEs</strong> (Chen et al. 2018) learn \(dz/dt=f_\theta(z)\) and integrate with an ODE solver. <strong>Hamiltonian neural networks</strong> (Greydanus et al. 2019) learn a scalar energy \(H_\theta\) and build dynamics from its gradients, which conserves \(H\) by construction.</li>
+<li><strong>Learning linear generators.</strong> Koopman theory says nonlinear dynamics can be represented linearly in a lifted feature space. Dynamic mode decomposition (DMD, Schmid 2010) fits a linear map \(x_{t+1}\approx Kx_t\) from data. Its eigenvalues give growth and oscillation rates. Q-SPINN's heavy path is closest to this family: a learned embedding \(\psi\) evolved by a learned linear generator.</li>
+<li><strong>Circularity.</strong> If one network both produces the trajectory and defines the "law" it is checked against, the residual largely measures self-consistency. Cross-fitting (fit the generator on one subset and test it on another) breaks the loop.</li>
+<li><strong>Ablate.</strong> Set each physics weight to zero (\(\lambda=0\)) and compare with intervals. If prediction doesn't get worse, the physics term is a regulariser at best, and claims should say so.</li>
+</ol>
+<div class="callout qs"><span class="tag">In Q-SPINN</span>Stage B adds a relative "PDE" residual (does \(e^{A\Delta t}\psi_{T-1}\) match \(\psi_T\)?), a norm-balance residual and a scale anchor (to stop the collapse-to-zero shortcut). v3.1 made the residual causal: the generator tested on the last pair is built only from earlier rows. The ablations are ready but not yet run: <code>QSPINN_LAMBDA_SCALE=0</code>, <code>QSPINN_RESIDUAL=all</code>, and λ_PDE = 0.</div>
+<h3>Check yourself</h3>
+<details><summary>A residual \(\|\psi_{t+1}-U\psi_t\|^2\) can be driven to zero without learning anything. How, and what is the fix?</summary>Scale \(\psi\) toward zero: every absolute residual shrinks. Fixes: a relative residual (divide by \(\|\psi\|^2\)) plus an anchor on the overall scale, both of which Q-SPINN v3.1 uses.</details>
+<h4>Read next</h4>
+<ul class="refs"><li>Raissi, Perdikaris and Karniadakis, "Physics-informed neural networks", <em>J. Computational Physics</em> 378, 2019.</li>
+<li>Karniadakis et al., "Physics-informed machine learning", <em>Nature Reviews Physics</em> 3, 2021.</li>
+<li>Brunton and Kutz, <em>Data-Driven Science and Engineering</em> (2nd ed., Cambridge, 2022): chapters on DMD and Koopman.</li>
+<li>Chen, Rubanova, Bettencourt and Duvenaud, "Neural ordinary differential equations", NeurIPS 2018.</li></ul>
+<label class="check"><input type="checkbox" data-done="7"> I've finished Module 7</label>
+</section>
+
+<div class="part-title">Part III · Mathematics of dynamics</div>
+
+<!-- ================= MODULE 8 ================= -->
+<section class="module" id="m8" data-mod="8">
+<h2 class="mod"><span class="n">8</span>Linear systems, SDEs and filtering</h2>
+<p class="why">The v3 framework describes markets as a locally linear stochastic system. This module covers the standard machinery: exact discretisation, stochastic differential equations, Ornstein–Uhlenbeck noise, Kalman filtering and Van Loan's method.</p>
+<div class="goals"><strong>Learning goals</strong><ul>
+<li>Discretise \(\dot x=Ax\) exactly and explain the bias of finite-difference estimates.</li>
+<li>Write an Ornstein–Uhlenbeck process and state its autocorrelation.</li>
+<li>Explain Itô vs Stratonovich, and when the difference vanishes.</li>
+<li>Describe the Kalman filter, EM estimation and Van Loan's covariance formula.</li></ul></div>
+<h3>Step by step</h3>
+<ol class="steps">
+<li><strong>Exact discretisation.</strong> For \(\dot x=Ax\), the solution over a step \(h\) is \(x(t+h)=e^{Ah}x(t)\). The matrix exponential is computed by scaling-and-squaring with a Padé approximation (Moler and Van Loan 2003); <code>torch.matrix_exp</code> does this.</li>
+<li><strong>Finite-difference bias.</strong> Regressing \((x_{t+h}-x_t)/h\) on \(x_t\) estimates \((e^{Ah}-I)/h\), not \(A\). For a fixed step the correction is a matrix logarithm:
+<div class="eq">$$\hat A=\tfrac1h\log\!\big(I+h\hat A_{\text{reg}}\big)$$</div></li>
+<li><strong>SDEs.</strong> Add noise: \(dx=Ax\,dt+B\,dW_t\), where \(W\) is Brownian motion (white-noise increments).</li>
+<li><strong>Ornstein–Uhlenbeck (OU).</strong> The simplest mean-reverting process, and a model for <em>colored</em> (correlated) noise:
+<div class="eq">$$d\eta=-\lambda\eta\,dt+\sigma\,dW,\qquad \mathrm{Corr}(\eta_t,\eta_{t+\tau})=e^{-\lambda|\tau|}$$</div>
+Feeding OU noise into a system gives forcing with memory of time scale \(1/\lambda\).</li>
+<li><strong>Itô vs Stratonovich.</strong> The two interpretations of \(B(x)\,dW\) differ by a drift correction \(\tfrac12\sum_{j,k}B_{kj}\,\partial B_{ij}/\partial x_k\). With additive noise (\(B\) constant) the correction is zero, and the two coincide.</li>
+<li><strong>Van Loan's method.</strong> The discrete process covariance \(Q_h=\int_0^h e^{As}BB^\top e^{A^\top s}ds\) comes from one block exponential:
+<div class="eq">$$\exp\!\left(h\begin{bmatrix}-A&BB^\top\\0&A^\top\end{bmatrix}\right)=\begin{bmatrix}\cdot&G\\0&F^\top\end{bmatrix},\qquad F=e^{Ah},\;Q_h=F\,G$$</div></li>
+<li><strong>Kalman filter.</strong> For \(z_{n+1}=Fz_n+\xi_n\), \(y_n=Cz_n+\epsilon_n\), alternate predict (\(\hat z^-=F\hat z\), \(P^-=FPF^\top+Q\)) and update with the gain \(K=P^-C^\top(CP^-C^\top+R)^{-1}\). The <em>innovations</em> \(y_n-C\hat z_n^-\) give an exact Gaussian likelihood.</li>
+<li><strong>Learning the parameters.</strong> Expectation–maximisation (EM) alternates Rauch–Tung–Striebel smoothing with closed-form parameter updates (Shumway and Stoffer 1982; Ghahramani and Hinton 1996). Alternatively, maximise the innovation likelihood by gradient descent.</li>
+</ol>
+<div class="callout qs"><span class="tag">In Q-SPINN</span>The heavy path uses exact <code>matrix_exp</code> propagation. <code>VanLoanCovariancePropagator</code> exists but is disabled (<code>QSPINN_USE_COV=0</code>), because there is no observation model or innovation likelihood to train it against. The "Kalman-style" recursion in <code>HamiltonianNet</code> is exponential smoothing of generator coefficients, not a state-space filter; v3.1 relabelled it accordingly. OU forcing, EM and RTS smoothing appear in the framework PDF but not in the code.</div>
+<h3>Check yourself</h3>
+<details><summary>For scalar \(a=-1\) and step \(h=0.5\), what does naive regression estimate instead of \(a\)?</summary>\((e^{-0.5}-1)/0.5\approx-0.787\), not −1. The log correction recovers −1 exactly in the noise-free case.</details>
+<details><summary>Why does the framework insist on modelling colored noise as a separate OU state instead of "colored dW"?</summary>Brownian increments are white by definition. Memory has to live in a state variable (\(\eta\)) driven by white noise, which keeps the system Markov in the augmented state, so filtering and likelihoods remain exact.</details>
+<h4>Read next</h4>
+<ul class="refs"><li>Särkkä and Solin, <em>Applied Stochastic Differential Equations</em> (Cambridge, 2019): chapters 4–6.</li>
+<li>Van Loan, "Computing integrals involving the matrix exponential", <em>IEEE Trans. Automatic Control</em> 23(3), 1978.</li>
+<li>Moler and Van Loan, "Nineteen dubious ways to compute the exponential of a matrix, twenty-five years later", <em>SIAM Review</em> 45(1), 2003.</li></ul>
+<label class="check"><input type="checkbox" data-done="8"> I've finished Module 8</label>
+</section>
+
+<!-- ================= MODULE 9 ================= -->
+<section class="module" id="m9" data-mod="9">
+<h2 class="mod"><span class="n">9</span>Complex, Hermitian and non-Hermitian operators</h2>
+<p class="why">This is the "quantum-inspired" core. Quantum mechanics supplies a toolkit (complex states, Hermitian generators, unitary evolution, density matrices) that can be borrowed as linear algebra without any claim that markets are quantum. Understanding exactly what is borrowed separates real modelling choices from relabelling.</p>
+<div class="goals"><strong>Learning goals</strong><ul>
+<li>Split any generator into growth (symmetric) and rotation (skew/Hermitian) parts.</li>
+<li>Prove that the Hermitian part conserves the norm and the symmetric part changes it.</li>
+<li>Use the numerical abscissa and logarithmic norm to bound transient growth.</li>
+<li>Explain density matrices, phase invariance, and non-Hermitian "gain–loss" models.</li></ul></div>
+<h3>Refresher</h3>
+<p>For a complex matrix, \(M^\dagger\) is the conjugate transpose. <strong>Hermitian</strong>: \(H^\dagger=H\), with real eigenvalues and orthogonal eigenvectors. <strong>Unitary</strong>: \(U^\dagger U=I\), so it preserves length. A real <strong>skew-symmetric</strong> \(K=-K^\top\) has purely imaginary eigenvalues \(\pm i\theta\).</p>
+<h3>Step by step</h3>
+<ol class="steps">
+<li><strong>Symmetric/skew split.</strong> Any real \(J\) equals \(S+K\) with \(S=\tfrac12(J+J^\top)\) and \(K=\tfrac12(J-J^\top)\). This is exact and unique.</li>
+<li><strong>Hermitian relabelling.</strong> Set \(H=iK\). Then \(H^\dagger=-iK^\top=iK=H\), and \(-iH=K\). Writing \(K\) as \(-iH\) is a change of notation, not new dynamics. With an odd dimension, \(H\) must have a zero eigenvalue.</li>
+<li><strong>Norm balance.</strong> For \(\dot\psi=(S-iH)\psi\):
+<div class="eq">$$\frac{d}{dt}\|\psi\|^2=\psi^\dagger\big[(S-iH)^\dagger+(S-iH)\big]\psi=2\,\psi^\dagger S\psi$$</div>
+The Hermitian part cancels: it only rotates. All growth and decay come from \(S\). With \(S=0\), \(e^{-iHt}\) is unitary: this is the pure Schrödinger case.</li>
+<li><strong>Eigenvalues are not enough.</strong> For non-normal matrices, solutions can grow for a while even when every eigenvalue has a negative real part. This is <em>transient growth</em>, studied through pseudospectra (Trefethen and Embree 2005).</li>
+<li><strong>Numerical abscissa and log norm.</strong> The tight instantaneous bound uses the Hermitian part of \(A\):
+<div class="eq">$$\omega(A)=\lambda_{\max}\!\left(\tfrac{A+A^\dagger}{2}\right),\qquad \|e^{At}\|_2\le e^{\omega(A)t},\qquad \|\Phi(t,s)\|\le\exp\!\int_s^t\omega(A_\tau)\,d\tau$$</div>
+\(\omega\le0\) guarantees no growth. \(\omega>0\) means growth is possible, not that it occurs. The integrated version bounds time-varying systems (Söderlind 2006).</li>
+<li><strong>Density matrices.</strong> \(\rho=\psi\psi^\dagger/\|\psi\|^2\) is Hermitian, positive semi-definite and has trace 1. It is unchanged by a global phase \(\psi\to e^{i\theta}\psi\), so features built from \(\rho\) ignore an arbitrary phase.</li>
+<li><strong>Non-Hermitian physics.</strong> Writing \(i\dot\psi=H_{\text{eff}}\psi\) with \(H_{\text{eff}}=H+iS\) gives an "open system" with gain and loss. Non-Hermitian Hamiltonians are a mature field (Bender 2007), but properties such as PT-symmetry must be shown, not assumed.</li>
+<li><strong>Complex-valued networks.</strong> Deep complex networks (Trabelsi et al. 2018) use complex weights and activations. A complex state of dimension \(n\) is equivalent to a real one of dimension \(2n\) (realification), so the gain is structure and inductive bias, not expressiveness.</li>
+</ol>
+<div class="callout qs"><span class="tag">In Q-SPINN</span>The heavy path builds \(S\) symmetric and \(H\) Hermitian, propagates with \(e^{(S-iH)\Delta t}\), and reads out density-matrix features. ω = λ_max(S) is reported as a "latent-flow diagnostic". <strong>Key mismatch:</strong> the framework says the local \(H\) is just \(iK\) (purely imaginary, so the real system stays real). The code gives \(H\) an independent real part, which makes the local dynamics genuinely complex. Either the code or the framework's "no new physics" argument has to change.</div>
+<h3>Check yourself</h3>
+<details><summary>Show that ω(S − iH) = λ_max(S) when H is Hermitian.</summary>\((A+A^\dagger)/2=\big((S-iH)+(S+iH)\big)/2=S\), since \(S\) is real symmetric and \(H^\dagger=H\).</details>
+<details><summary>Give a 2×2 example where both eigenvalues are negative but ω > 0.</summary>\(A=\begin{bmatrix}-1&10\\0&-2\end{bmatrix}\): eigenvalues −1 and −2. Its symmetric part \(\begin{bmatrix}-1&5\\5&-2\end{bmatrix}\) has a positive eigenvalue (about 3.5), so some initial conditions grow before they decay.</details>
+<h4>Read next</h4>
+<ul class="refs"><li>Trefethen and Embree, <em>Spectra and Pseudospectra</em> (Princeton, 2005): chapters 1 and 14–15.</li>
+<li>Söderlind, "The logarithmic norm: history and modern theory", <em>BIT Numerical Mathematics</em> 46, 2006.</li>
+<li>Bender, "Making sense of non-Hermitian Hamiltonians", <em>Reports on Progress in Physics</em> 70, 2007.</li>
+<li>Trabelsi et al., "Deep complex networks", ICLR 2018.</li></ul>
+<label class="check"><input type="checkbox" data-done="9"> I've finished Module 9</label>
+</section>
+
+<!-- ================= MODULE 10 ================= -->
+<section class="module" id="m10" data-mod="10">
+<h2 class="mod"><span class="n">10</span>Graphs, phases and lead-lag</h2>
+<p class="why">With several assets, the question is how they influence each other. Graph Laplacians encode coupling; adding complex phases encodes direction. But phases can be relabelled, and asynchronous data creates spurious lags, so this module is as much about what you cannot conclude.</p>
+<div class="goals"><strong>Learning goals</strong><ul>
+<li>Build graph and magnetic Laplacians and prove they are positive semi-definite.</li>
+<li>Explain gauge invariance and why only cycle fluxes are identifiable.</li>
+<li>Name the standard lead-lag estimators and the data problems they address.</li>
+<li>State what evidence a causal lead-lag claim requires.</li></ul></div>
+<h3>Step by step</h3>
+<ol class="steps">
+<li><strong>Graph Laplacian.</strong> With symmetric weights \(w_{ab}\ge0\), \(L=D-W\) and \(z^\top Lz=\tfrac12\sum w_{ab}(z_a-z_b)^2\ge0\). It measures disagreement between neighbours.</li>
+<li><strong>Magnetic Laplacian.</strong> Give each edge a phase, \(W_{ab}=\rho_{ab}e^{i\phi_{ab}}\) with \(\phi_{ba}=-\phi_{ab}\). Then \(W\) is Hermitian, and
+<div class="eq">$$z^\dagger L_{\text{mag}}z=\tfrac12\sum_{a\ne b}\rho_{ab}\big|z_a-e^{i\phi_{ab}}z_b\big|^2\ge0$$</div>
+Neighbours should agree <em>up to a rotation</em>. MagNet (Zhang et al. 2021) uses this for directed graphs.</li>
+<li><strong>Gauge freedom.</strong> Relabel each node's phase, \(z_a\to e^{i\vartheta_a}z_a\). Edge phases become \(\phi_{ab}+\vartheta_b-\vartheta_a\) while the spectrum is unchanged. So a single edge phase is not an observable.</li>
+<li><strong>Cycle flux.</strong> Around a closed loop the \(\vartheta\) terms cancel:
+<div class="eq">$$\Phi_C=\sum_{(a,b)\in C}\phi_{ab}\pmod{2\pi},\qquad \#\text{independent loops}=|E|-N+c$$</div>
+A complete graph on 3 assets has exactly one. If lags are globally consistent (\(\tau_{ab}=t_b-t_a\)) the loop sum is zero, so a nonzero flux indicates <em>non-transitive</em> structure, not "A leads B".</li>
+<li><strong>Measuring lead-lag in data.</strong> Cross-correlation at lags on a common clock. The <em>Epps effect</em>: correlations shrink at high frequency because trades are asynchronous. The Hayashi–Yoshida estimator handles asynchronous trades without resampling. Stale prices on a fixed grid create artificial lags, because a less active asset "updates late".</li>
+<li><strong>Causality.</strong> Granger causality asks whether A's past improves out-of-sample prediction of B beyond B's own past. Even that is predictive, not structural. A lead-lag claim needs that predictive increment, intervals across seeds and periods, and a held-out test.</li>
+</ol>
+<figure>
+<svg viewBox="0 0 760 240" role="img" aria-label="Three assets in a triangle; only the loop sum of edge phases is gauge-invariant">
+  <defs><marker id="ar10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="svg-accent-fill"/></marker></defs>
+  <text x="20" y="24" class="svg-ink" font-size="15" font-weight="600">Only the loop sum survives a relabelling of node phases</text>
+  <g fill="none" class="svg-accent" stroke-width="1.6">
+    <path d="M198 70 L120 190" marker-end="url(#ar10)"/><path d="M142 200 L318 200" marker-end="url(#ar10)"/><path d="M322 186 L222 70" marker-end="url(#ar10)"/>
+  </g>
+  <g><circle cx="210" cy="58" r="22" class="svg-soft svg-accent" stroke-width="1.5"/><text x="210" y="63" text-anchor="middle" class="svg-ink" font-weight="600" font-size="13">BTC</text>
+  <circle cx="120" cy="200" r="22" class="svg-soft svg-accent" stroke-width="1.5"/><text x="120" y="205" text-anchor="middle" class="svg-ink" font-weight="600" font-size="13">ETH</text>
+  <circle cx="330" cy="200" r="22" class="svg-soft svg-accent" stroke-width="1.5"/><text x="330" y="205" text-anchor="middle" class="svg-ink" font-weight="600" font-size="13">SOL</text></g>
+  <g font-size="12.5" class="svg-muted"><text x="128" y="125">φ_BE</text><text x="215" y="222">φ_ES</text><text x="282" y="125">φ_SB</text></g>
+  <g font-size="13"><text x="400" y="80" class="svg-ink" font-weight="600">Gauge change ϑ per node:</text>
+  <text x="400" y="104" class="svg-ink">φ_ab → φ_ab + ϑ_b − ϑ_a</text>
+  <text x="400" y="138" class="svg-ink" font-weight="600">Loop flux:</text>
+  <text x="400" y="162" class="svg-ink">Φ = φ_BE + φ_ES + φ_SB (mod 2π)</text>
+  <text x="400" y="186" class="svg-muted">the ϑ terms cancel around the loop</text></g>
+</svg>
+<figcaption>Edge phases can be shifted freely; reporting "φ_BTC→SOL = +1.74 rad" (as v3.0 did) is not meaningful.</figcaption>
+</figure>
+<div class="callout qs"><span class="tag">In Q-SPINN</span>Exp C learns softplus magnitudes and antisymmetric phases for BTC, ETH and SOL inside the heavy generator, and reports only the BTC→ETH→SOL→BTC loop flux. It has come out at +0.18, −1.30 and −1.06 rad in three runs: not yet stable enough to interpret. The 1-second grid flags stale seconds (BTC 10.9%, ETH 24.5%, SOL 34.2% in the September 2026 data), a known source of spurious lags.</div>
+<h3>Check yourself</h3>
+<details><summary>Why does a tree-shaped asset graph carry no phase information at all?</summary>A tree has no cycles (|E| − N + 1 = 0), so every edge phase can be gauged to zero by choosing node phases along the tree.</details>
+<h4>Read next</h4>
+<ul class="refs"><li>Zhang, He, Brugnone, Perlmutter and Hirn, "MagNet: a neural network for directed graphs", NeurIPS 2021.</li>
+<li>Hayashi and Yoshida, "On covariance estimation of non-synchronously observed diffusion processes", <em>Bernoulli</em> 11(2), 2005.</li>
+<li>Epps, "Comovements in stock prices in the very short run", <em>JASA</em> 74, 1979.</li>
+<li>Granger, "Investigating causal relations by econometric models and cross-spectral methods", <em>Econometrica</em> 37(3), 1969.</li></ul>
+<label class="check"><input type="checkbox" data-done="10"> I've finished Module 10</label>
+</section>
+
+<!-- ================= MODULE 11 ================= -->
+<section class="module" id="m11" data-mod="11">
+<h2 class="mod"><span class="n">11</span>Early warning and regime detection</h2>
+<p class="why">Can a model warn before turbulence? The literature on critical transitions suggests generic warning signals; finance mostly doesn't show them. The bar for any new indicator is to beat simple volatility forecasts on forward-looking, event-based evaluation.</p>
+<div class="goals"><strong>Learning goals</strong><ul>
+<li>Explain critical slowing down and why it often fails for financial crashes.</li>
+<li>Know the standard volatility baselines (realised volatility, GARCH, HAR).</li>
+<li>Set up forward labels and evaluate warnings with event-based metrics.</li>
+<li>Calibrate a score into a probability.</li></ul></div>
+<h3>Step by step</h3>
+<ol class="steps">
+<li><strong>Critical slowing down.</strong> Near a bifurcation, a system recovers slowly from shocks, so variance and lag-1 autocorrelation rise (Scheffer et al. 2009). Guttal et al. (2016) found that most financial crashes did <em>not</em> show this, although rising variance sometimes preceded them.</li>
+<li><strong>Volatility is predictable.</strong> Volatility clusters, so recent volatility forecasts near-future volatility well. ARCH/GARCH (Engle 1982; Bollerslev 1986) and the HAR model on realised volatility (Corsi 2009) are the standard baselines. A rolling realised volatility is the minimum comparator.</li>
+<li><strong>Forward labels.</strong> Define the event on data strictly after the decision time, for example "future realised volatility over \((t,t+\tau]\) exceeds the training 95th percentile". Supervising against a trailing flag teaches the model to describe the present, not warn about the future.</li>
+<li><strong>Score metrics.</strong> AUROC, AUPRC (with prevalence shown) and the Brier score for probabilities. Calibrate scores with Platt scaling or isotonic regression on validation data.</li>
+<li><strong>Event metrics.</strong> Practitioners care about alarms: detection rate of real onsets, lead time, false alarms per unit time, and fraction of time spent under warning. Fix the alarm policy (threshold, refractory period) on validation, and treat events at data edges as censored, not as misses.</li>
+<li><strong>Bounds are not predictions.</strong> A positive growth bound (Module 9) says amplification is possible. Turning it into a warning requires showing it adds forecasting information beyond volatility.</li>
+</ol>
+<div class="callout qs"><span class="tag">In Q-SPINN</span><code>early_warning_study.py</code> labels future volatility events inside each stock-day segment, calibrates on validation, and compares ω with rolling volatility. Result (k=10, seed 0): ω AUROC 0.63 vs 0.79, AUPRC 0.09 vs 0.20, with 23.5 vs 1.95 false alarms per 1000 rows. ω stays a diagnostic; the framework's integrated Ω_T and multi-indicator model have not been tried yet.</div>
+<h3>Check yourself</h3>
+<details><summary>An indicator detects 72% of events while the baseline detects 14%. Why might the baseline still be better?</summary>Detection rate alone ignores alarm volume. If the indicator alarms ten times as often, its precision and false-alarm rate are far worse; threshold-free scores (AUROC, AUPRC) settle the comparison.</details>
+<h4>Read next</h4>
+<ul class="refs"><li>Scheffer et al., "Early-warning signals for critical transitions", <em>Nature</em> 461, 2009.</li>
+<li>Guttal, Raghavendra, Goel and Hoarau, "Lack of critical slowing down suggests that financial meltdowns are not critical transitions, yet rising variability could signal systemic risk", <em>PLOS ONE</em> 11(1), 2016.</li>
+<li>Corsi, "A simple approximate long-memory model of realized volatility", <em>J. Financial Econometrics</em> 7(2), 2009.</li></ul>
+<label class="check"><input type="checkbox" data-done="11"> I've finished Module 11</label>
+</section>
+
+<div class="part-title">Part IV · Synthesis</div>
+
+<!-- ================= MODULE 12 ================= -->
+<section class="module" id="m12" data-mod="12">
+<h2 class="mod"><span class="n">12</span>Q-SPINN as a case study</h2>
+<p class="why">Q-SPINN combines Modules 1–11 into one design: a spiking cheap expert (5), a routing gate (6), a generator-based heavy expert (7–9), graph phases for multi-asset data (10), and a growth-bound diagnostic (11), evaluated under the protocol of Modules 2–3.</p>
+<figure>
+<svg viewBox="0 0 760 420" role="img" aria-label="Q-SPINN: the SNN always runs; the heavy expert only when the gate fires">
+  <defs><marker id="ar12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="svg-muted"/></marker></defs>
+  <text x="20" y="24" class="svg-ink" font-size="15" font-weight="600">The SNN always runs; the heavy expert only when the gate fires</text>
+  <g font-size="12.5">
+    <rect x="250" y="40" width="260" height="44" rx="8" fill="none" class="svg-line" stroke-width="1.2"/><text x="380" y="58" text-anchor="middle" class="svg-ink" font-weight="600">Input window</text><text x="380" y="75" text-anchor="middle" class="svg-muted">20 events × 144 features</text>
+    <rect x="30" y="112" width="320" height="200" rx="8" fill="none" class="svg-rule" stroke-width="1.2"/><text x="44" y="132" class="svg-muted" font-weight="600">CHEAP PATH · Module 5</text>
+    <rect x="46" y="142" width="288" height="40" rx="7" fill="none" class="svg-line"/><text x="58" y="167" class="svg-ink">Delta spike encoder (train-only thresholds)</text>
+    <rect x="46" y="196" width="288" height="40" rx="7" fill="none" class="svg-line"/><text x="58" y="221" class="svg-ink">2 LIF layers × 64, surrogate gradients</text>
+    <rect x="46" y="252" width="136" height="44" rx="7" fill="none" class="svg-line"/><text x="58" y="279" class="svg-ink">Cheap head</text>
+    <rect x="198" y="252" width="136" height="44" rx="7" fill="none" class="svg-line"/><text x="210" y="272" class="svg-ink">Gate head</text><text x="210" y="288" class="svg-muted" font-size="11.5">Module 6</text>
+    <rect x="410" y="112" width="320" height="200" rx="8" fill="none" class="svg-rule" stroke-width="1.2"/><text x="424" y="132" class="svg-muted" font-weight="600">HEAVY PATH · Modules 7–10</text>
+    <rect x="426" y="142" width="288" height="40" rx="7" fill="none" class="svg-line"/><text x="438" y="167" class="svg-ink">Complex amplitude ψ ∈ ℂ⁸ per step</text>
+    <rect x="426" y="196" width="288" height="40" rx="7" fill="none" class="svg-line"/><text x="438" y="221" class="svg-ink">Generator A = S − iH (+ graph phases)</text>
+    <rect x="426" y="252" width="288" height="44" rx="7" fill="none" class="svg-line"/><text x="438" y="272" class="svg-ink">exp(AΔt) → density read-out</text><text x="438" y="288" class="svg-muted" font-size="11.5">side output ω = λ_max(S), Module 11</text>
+    <rect x="200" y="340" width="360" height="44" rx="8" class="svg-soft svg-accent" stroke-width="2"/><text x="380" y="358" text-anchor="middle" class="svg-ink" font-weight="600">Exact router</text><text x="380" y="375" text-anchor="middle" class="svg-ink">g = 1 → heavy logits · g = 0 → cheap logits</text>
+  </g>
+  <g fill="none" class="svg-line" stroke-width="1.2">
+    <path d="M320 84V98H190V112" marker-end="url(#ar12)"/><path d="M440 84V98H570V112" marker-end="url(#ar12)"/>
+    <path d="M190 182V196" marker-end="url(#ar12)"/><path d="M190 236V244H114V252" marker-end="url(#ar12)"/><path d="M190 244H266V252" marker-end="url(#ar12)"/>
+    <path d="M570 182V196" marker-end="url(#ar12)"/><path d="M570 236V252" marker-end="url(#ar12)"/>
+    <path d="M114 296V362H200" marker-end="url(#ar12)"/><path d="M570 296V340" marker-end="url(#ar12)"/>
+  </g>
+  <path d="M334 274H410" fill="none" class="svg-accent" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ar12)"/>
+  <text x="372" y="266" text-anchor="middle" class="svg-ink" font-size="12">g = 1</text>
+</svg>
+<figcaption>Inference path of Exp B (<code>QSPINN.infer</code>). Training runs in three stages: A (SNN), B (heavy path, with physics losses), C (gate only, heavy frozen).</figcaption>
+</figure>
+
+<h3>Where each idea stands</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Field idea</th><th>Q-SPINN implementation</th><th>Evidence so far (k=10, seed 0)</th></tr></thead>
+<tbody>
+<tr><td>Leak-free evaluation (M3)</td><td>Setup 2, segment purging, train-only fits, block bootstrap, fingerprints</td><td>Strong design; segment boundaries were inferred heuristically, not verified</td></tr>
+<tr><td>Spiking cheap expert (M5)</td><td>Delta encoder + 2 LIF layers</td><td>0.787 macro-F1, ahead of LSTM 0.723; slower than the heavy path on a GPU</td></tr>
+<tr><td>Learned routing (M6)</td><td>Straight-through hard gate, legacy or benefit objective</td><td>No better than random; a confidence cascade reaches 0.798 at 20%</td></tr>
+<tr><td>Generator expert (M7–9)</td><td>ψ, A = S − iH, exp(AΔt), density features</td><td>Best single model, 0.802; physics ablations not yet run</td></tr>
+<tr><td>Graph phases (M10)</td><td>Magnetic coupling, loop flux only</td><td>Flux unstable across runs (+0.18, −1.30, −1.06 rad)</td></tr>
+<tr><td>Growth-bound warning (M11)</td><td>ω = λ_max(S)</td><td>Loses to rolling volatility (AUROC 0.63 vs 0.79)</td></tr>
+</tbody></table></div>
+
+<h3>Lessons the project illustrates</h3>
+<ol class="steps">
+<li><strong>Evaluation first.</strong> v3.0's headline numbers came from repeated days in the split. One protocol fix retracted all of them.</li>
+<li><strong>Structure by construction proves nothing.</strong> "‖H − H†‖ = 0" is a property of the code, not a finding.</li>
+<li><strong>Diagnostics are not predictions.</strong> ω bounds growth; it did not forecast volatility events better than volatility itself.</li>
+<li><strong>Gauge matters.</strong> Edge phases looked like a lead-lag discovery but were not observables.</li>
+<li><strong>Compute claims need clocks.</strong> A 1% gate rate said nothing about time saved, and on a GPU there was none.</li>
+</ol>
+<label class="check"><input type="checkbox" data-done="12"> I've finished Module 12</label>
+</section>
+
+<!-- ================= MODULE 13 ================= -->
+<section class="module" id="m13" data-mod="13">
+<h2 class="mod"><span class="n">13</span>Open questions and next steps</h2>
+<p class="why">Questions that are open for the field, followed by concrete steps for this project. Each project step links back to the module that explains it.</p>
+<h3>Open in the field</h3>
+<ul>
+<li>Do LOB models trained on one market, period or tick-size regime transfer to others? Benchmark studies say mostly not (M2).</li>
+<li>Can spiking models deliver measured energy savings on real neuromorphic hardware for financial streams, at competitive accuracy (M5)?</li>
+<li>What is the right target for learned deferral when both experts are imperfect and the budget is tight (M6)?</li>
+<li>When does imposed dynamical structure help forecasting in domains without known laws (M7)?</li>
+<li>Do any structural indicators add information beyond realised volatility for intraday turbulence (M11)?</li>
+</ul>
+<h3>Next steps for Q-SPINN</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>#</th><th>Step</th><th>Why</th><th>Module</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Verify FI-2010 segment counts, or relabel the provenance honestly</td><td>Every Exp B number depends on it</td><td>M3</td></tr>
+<tr><td>2</td><td>Run DeepLOB on all 144 features (and Q-SPINN on 40)</td><td>The baseline comparison is not like-for-like yet</td><td>M3, M4</td></tr>
+<tr><td>3</td><td>Five seeds × three horizons, with paired block-bootstrap differences</td><td>One seed cannot support a claim</td><td>M3</td></tr>
+<tr><td>4</td><td>Pick routing budgets on several validation days; promote the confidence cascade</td><td>Day 7 alone shows almost no heavy-path benefit</td><td>M6</td></tr>
+<tr><td>5</td><td>Fit the benefit target on held-out rows</td><td>On training rows the heavy expert's advantage is inflated</td><td>M6</td></tr>
+<tr><td>6</td><td>Report synaptic operations and FLOPs alongside CPU/GPU latency; fuse the LIF loop</td><td>An SNN's case is energy on suitable hardware</td><td>M5, M6</td></tr>
+<tr><td>7</td><td>Decide on H = iK vs a complex H; ablate both</td><td>The framework and code currently disagree</td><td>M9</td></tr>
+<tr><td>8</td><td>Run physics ablations (λ = 0, residual modes, scale anchor)</td><td>Tests whether the physics helps prediction</td><td>M7</td></tr>
+<tr><td>9</td><td>Cross-fit generator and predictor</td><td>Removes same-sample circularity</td><td>M7, M8</td></tr>
+<tr><td>10</td><td>Integrated Ω_T and multi-indicator warning model vs HAR and rolling volatility</td><td>Last fair chance for the warning claim</td><td>M11</td></tr>
+<tr><td>11</td><td>Exp C: last-price mode, non-stale evaluation, 5 seeds of loop flux, Granger-style increment test</td><td>Separates microstructure persistence from signal</td><td>M1, M10</td></tr>
+</tbody></table></div>
+<div class="callout"><span class="tag">A suggested framing</span>Today the evidence supports "a generator-structured LOB expert that outperforms standard baselines under a leak-free protocol" (if steps 1–3 hold) better than "a spiking gate that saves compute". Write toward the claim the data supports, and report the routing results honestly as an ablation.</div>
+<label class="check"><input type="checkbox" data-done="13"> I've finished Module 13</label>
+</section>
+
+<!-- ================= REFERENCES ================= -->
+<section class="module" id="refs">
+<h2 class="mod">Reading list</h2>
+<p class="why">Ordered by module. Start with the first item under each heading.</p>
+<h4>Markets and data</h4>
+<ul class="refs">
+<li>Bouchaud, Bonart, Donier and Gould. <em>Trades, Quotes and Prices.</em> Cambridge University Press, 2018.</li>
+<li>Gould, Porter, Williams, McDonald, Fenn and Howison. "Limit order books." <em>Quantitative Finance</em> 13(11), 2013.</li>
+<li>Cont, Kukanov and Stoikov. "The price impact of order book events." <em>J. Financial Econometrics</em> 12(1), 2014.</li>
+<li>Clark. "A subordinated stochastic process model with finite variance for speculative prices." <em>Econometrica</em> 41(1), 1973.</li>
+<li>Ané and Geman. "Order flow, transaction clock, and normality of asset returns." <em>J. Finance</em> 55(5), 2000.</li>
+<li>Ntakaris et al. "Benchmark dataset for mid-price forecasting of limit order book data." <em>J. Forecasting</em> 37(8), 2018.</li>
+<li>Zhang, Zohren and Roberts. "DeepLOB." <em>IEEE Trans. Signal Processing</em> 67(11), 2019.</li>
+<li>Prata et al. "LOB-based deep learning models for stock price trend prediction: a benchmark study." <em>Artificial Intelligence Review</em>, 2024.</li>
+</ul>
+<h4>Evaluation</h4>
+<ul class="refs">
+<li>López de Prado. <em>Advances in Financial Machine Learning.</em> Wiley, 2018.</li>
+<li>Künsch. "The jackknife and the bootstrap for general stationary observations." <em>Annals of Statistics</em> 17(3), 1989.</li>
+<li>Saito and Rehmsmeier. "The precision-recall plot is more informative than the ROC plot…" <em>PLOS ONE</em>, 2015.</li>
+</ul>
+<h4>Learning machinery</h4>
+<ul class="refs">
+<li>Neftci, Mostafa and Zenke. "Surrogate gradient learning in spiking neural networks." <em>IEEE Signal Processing Magazine</em> 36(6), 2019.</li>
+<li>Eshraghian et al. "Training spiking neural networks using lessons from deep learning." <em>Proc. IEEE</em> 111(9), 2023.</li>
+<li>Shazeer et al. "Outrageously large neural networks." ICLR 2017.</li>
+<li>Bengio, Léonard and Courville. "Estimating or propagating gradients through stochastic neurons." arXiv 1308.3432, 2013.</li>
+<li>Mozannar and Sontag. "Consistent estimators for learning to defer to an expert." ICML 2020.</li>
+<li>Raissi, Perdikaris and Karniadakis. "Physics-informed neural networks." <em>J. Comput. Phys.</em> 378, 2019.</li>
+<li>Brunton and Kutz. <em>Data-Driven Science and Engineering.</em> 2nd ed., Cambridge, 2022.</li>
+<li>Chen et al. "Neural ordinary differential equations." NeurIPS 2018.</li>
+<li>Greydanus, Dzamba and Yosinski. "Hamiltonian neural networks." NeurIPS 2019.</li>
+</ul>
+<h4>Mathematics of dynamics</h4>
+<ul class="refs">
+<li>Särkkä and Solin. <em>Applied Stochastic Differential Equations.</em> Cambridge, 2019.</li>
+<li>Van Loan. "Computing integrals involving the matrix exponential." <em>IEEE TAC</em> 23(3), 1978.</li>
+<li>Moler and Van Loan. "Nineteen dubious ways to compute the exponential of a matrix, twenty-five years later." <em>SIAM Review</em> 45(1), 2003.</li>
+<li>Shumway and Stoffer. "An approach to time series smoothing and forecasting using the EM algorithm." <em>J. Time Series Analysis</em> 3(4), 1982.</li>
+<li>Trefethen and Embree. <em>Spectra and Pseudospectra.</em> Princeton, 2005.</li>
+<li>Söderlind. "The logarithmic norm: history and modern theory." <em>BIT</em> 46, 2006.</li>
+<li>Bender. "Making sense of non-Hermitian Hamiltonians." <em>Rep. Prog. Phys.</em> 70, 2007.</li>
+<li>Zhang et al. "MagNet: a neural network for directed graphs." NeurIPS 2021.</li>
+<li>Hayashi and Yoshida. "On covariance estimation of non-synchronously observed diffusion processes." <em>Bernoulli</em> 11(2), 2005.</li>
+<li>Scheffer et al. "Early-warning signals for critical transitions." <em>Nature</em> 461, 2009.</li>
+<li>Guttal et al. "Lack of critical slowing down suggests that financial meltdowns are not critical transitions…" <em>PLOS ONE</em> 11(1), 2016.</li>
+<li>Corsi. "A simple approximate long-memory model of realized volatility." <em>J. Financial Econometrics</em> 7(2), 2009.</li>
+</ul>
+<h4>Project sources</h4>
+<ul class="refs">
+<li><code>Q_SPINN_Mathematical_Framework_v3_Validated.pdf</code>: the 36-page theory document.</li>
+<li><code>docs/FIX_PLAN.md</code> and <code>docs/RUNBOOK_TEAMMATE.md</code>: audit history and how to regenerate results.</li>
+<li><code>experiments/qspinn_core.py</code>, <code>experiments/exp_B_hybrid_fi2010/train.py</code>: the core implementation.</li>
+</ul>
+</section>
+</main>
+</div>
+
+<script>
+(function(){
+  var KEY='qspinn-study-progress', THEME='qspinn-study-theme';
+  function load(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+  function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  var done=load(KEY)||{};
+  var boxes=document.querySelectorAll('input[data-done]');
+  function render(){
+    var n=0;
+    boxes.forEach(function(b){var id=b.getAttribute('data-done');b.checked=!!done[id];if(done[id])n++;
+      var link=document.querySelector('nav.toc a[href="#m'+id+'"]');if(link)link.parentElement.classList.toggle('done',!!done[id]);});
+    document.getElementById('progBar').style.width=(n/boxes.length*100)+'%';
+    document.getElementById('progLabel').textContent=n+' of '+boxes.length+' modules done';
+  }
+  boxes.forEach(function(b){b.addEventListener('change',function(){done[b.getAttribute('data-done')]=b.checked;save(KEY,done);render();});});
+  render();
+  var t=load(THEME); if(t) document.documentElement.setAttribute('data-theme',t);
+  document.getElementById('themeBtn').addEventListener('click',function(){
+    var cur=document.documentElement.getAttribute('data-theme');
+    var dark=cur?cur==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var next=dark?'light':'dark';document.documentElement.setAttribute('data-theme',next);save(THEME,next);});
+  var open=false;
+  document.getElementById('expandBtn').addEventListener('click',function(){open=!open;
+    document.querySelectorAll('details').forEach(function(d){d.open=open});this.textContent=open?'Hide all answers':'Show all answers';});
+  document.getElementById('printBtn').addEventListener('click',function(){window.print()});
+  var toc=document.getElementById('toc'),mb=document.getElementById('menuBtn');
+  mb.addEventListener('click',function(){var o=toc.classList.toggle('open');mb.setAttribute('aria-expanded',o)});
+  toc.addEventListener('click',function(e){if(e.target.closest('a'))toc.classList.remove('open')});
+  window.addEventListener('DOMContentLoaded',function(){
+    if(window.renderMathInElement){renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}
+  });
+})();
+</script>
+</body>
+</html>

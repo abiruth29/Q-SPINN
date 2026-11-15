@@ -1,0 +1,48 @@
+{
+  "n_seconds": 2591999,
+  "median_price": 79711.99,
+  "label_threshold_logret_mean": [
+    -1.2822685846458626e-08,
+    1.2919176232983886e-08
+  ],
+  "label_threshold_usd_over_horizon": [
+    -0.0051106090298302575,
+    0.005149066233459247
+  ],
+  "zero_return_share_all": 0.22089591855552412,
+  "zero_return_share_nonstale": 0.1254683513167536,
+  "share_label_windows_with_any_stale": 0.37986700586498273,
+  "share_label_windows_all_stale": 0.0004166676311750722,
+  "share_windows_exact_zero_price_change": 0.09854266637962897,
+  "class_shares_all": [
+    0.32967013040925247,
+    0.33845487296652693,
+    0.3318749966242206
+  ],
+  "class_shares_if_any_stale": [
+    0.3054905836100072,
+    0.3962470534108325,
+    0.29826236297916037
+  ],
+  "class_shares_if_no_stale": [
+    0.34448148883183266,
+    0.30305384970955856,
+    0.3524646614586088
+  ],
+  "return_autocorr_lag1_to_5": [
+    0.4412691208052545,
+    0.09732719900154138,
+    0.06168552841761373,
+    0.04861120391177236,
+    0.03849808570399411
+  ],
+  "lookup_table_bin_to_class": [
+    0,
+    1,
+    2
+  ],
+  "lookup_acc_test": 0.46593655035474857,
+  "lookup_acc_test_if_any_stale": 0.44070637150410885,
+  "lookup_acc_test_if_no_stale": 0.4790193470776285,
+  "majority_share_test": 0.3502436364524886
+}

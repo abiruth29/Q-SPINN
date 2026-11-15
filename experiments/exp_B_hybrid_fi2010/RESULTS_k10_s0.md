@@ -1,8 +1,6 @@
-> **LEGACY RESULTS - NOT VALID UNDER THE v3.1 PROTOCOL.** Produced before the v3.1 corrections (concatenated-fold split with repeated days, batch-dependent encoder, random dt, noisy/attenuated routing, per-batch gate averaging, unaligned crypto series). Do not cite. They are kept only for comparison; regenerate with `docs/RUNBOOK_TEAMMATE.md`. Statements below about DeepLOB gains, crash probability, compute savings or BTC lead-lag are retracted.
-
 # Experiment B — Full Q-SPINN Hybrid on FI-2010 (k=10, Seed=0)
 
-**Run date:** 2026-10-18T19:23:38.715073  
+**Run date:** 2026-10-22T13:30:05.434804  
 **Device:** NVIDIA GeForce RTX 3060 Laptop GPU  
 **Source code:** [`train.py`](./train.py)
 
@@ -12,36 +10,40 @@
 
 | Property | Value |
 |---|---|
-| Source | FI-2010 NoAuction Z-Score (`data/reference/fi2010/fi2010_noauction_zscore.parquet`) |
+| Source | FI-2010 NoAuction Z-Score, **Setup 2** (`data/reference/fi2010/fi2010_setup2.parquet`; train days 1-7, test days 8-10; windows never cross stock/day segments) |
 | Features | 144 (10 LOB levels × 4 quantities × 1 stock, + 4 derived) |
 | Label | `label_k10` (3-class mid-price direction, 10-tick horizon) |
 | Seed | 0 |
-| Train | Folds 1–7 |
-| Val | Fold 8 |
-| Test | Fold 9 |
+| Train | Setup 2 days 1-6 |
+| Val | Setup 2 day 7 |
+| Test | Setup 2 days 8, 9, 10 |
 | Normalization | Pre-normalized by FI-2010 authors (Z-score, no leakage) |
 | Regime proxy | realized_vol > μ + 2.0σ (rolling 200-tick window) |
 
 ## Ablation Results
 
-| Model | Accuracy | Macro-F1 | Gate Rate | Hermiticity ‖H−H†‖ | $\omega(A_t)$ (EWS Margin) | Crash Prob ($\omega>0$) |
+| Model | Accuracy | Macro-F1 | Gate Rate | Hermiticity ‖H−H†‖ | $\omega(A_t)$ (latent-flow diagnostic) | $\omega>0$ rate (unvalidated, not a crash probability) |
 |---|---|---|---|---|---|---|
-| LSTM baseline | 0.820 | 0.779 | n/a | nan | n/a | n/a |
-| SNN only | 0.793 | 0.729 | 0.000 | 0.00e+00 | 0.0000 | 0.0% |
-| PINN only (always awake) | 0.865 | 0.834 | 1.000 | 0.00e+00 | -0.0062 | 19.3% |
-| Q-SPINN (full hybrid) | 0.804 | 0.746 | 0.100 | 0.00e+00 | -0.0062 | 19.3% |
-| **Majority baseline** | **0.642** | — | — | — | — | — |
+| LSTM baseline | 0.809 | 0.723 | n/a | nan | n/a | n/a |
+| DeepLOB (re-implemented, same split) | 0.793 | 0.707 | n/a | nan | n/a | n/a |
+| SNN only | 0.859 | 0.787 | 0.000 | 0.00e+00 | 0.0000 | 0.0% |
+| PINN only (always awake) | 0.868 | 0.802 | 1.000 | 0.00e+00 | -0.0182 | 7.3% |
+| Q-SPINN (full hybrid) | 0.859 | 0.788 | 0.025 | 0.00e+00 | -0.0182 | 7.3% |
+| **Majority baseline** | **0.707** | — | — | — | — | — |
 
 ## Training Protocol
 
 Three-stage training was used:
 
 1. **Stage A (100 epochs):** SNN gate cheap head only (heavy path frozen)
-2. **Stage B (100 epochs):** Heavy path only + EWS regularization (SNN frozen)
+2. **Stage B (100 epochs):** Heavy path only + concurrent-regime alignment of ω (SNN frozen)
 3. **Stage C (100 epochs):** Gate head only with sparsity calibration (everything else frozen)
 
-## Key Findings
+## Notes on interpretation
 
-- The Hermiticity check `‖H − H†‖` is exactly 0.00e+00 by construction.
-- Gate selectivity triggers on true regime shifts while keeping heavy compute sparse (~5-10%).
-- Early Warning System: $\omega(A_t) \le 0$ during stable markets, transitioning to $\omega > 0$ during volatility bursts.
+- `‖H − H†‖` is zero because H is *constructed* Hermitian; it checks the code path, it is not an empirical result.
+- The gate rate is the **global** share of test windows routed to the heavy expert. It is a budget statistic, not a
+  compute saving: measured latency is reported separately by `routing_study.py`.
+- $\omega(A_t)=\lambda_{\max}(S)$ is a latent-flow diagnostic. Whether it forecasts instability is decided only by
+  `early_warning_study.py` against a rolling-volatility baseline.
+- Nothing in this file is a claim about trading performance.

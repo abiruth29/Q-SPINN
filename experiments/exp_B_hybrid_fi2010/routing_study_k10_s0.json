@@ -1,0 +1,587 @@
+{
+  "routers": {
+    "learned_gate": {
+      "val_curve": [
+        {
+          "target_fraction": 0.0,
+          "routed": 0.0,
+          "macro_f1": 0.7869788980435594
+        },
+        {
+          "target_fraction": 0.05,
+          "routed": 0.05,
+          "macro_f1": 0.7861974736788563
+        },
+        {
+          "target_fraction": 0.1,
+          "routed": 0.1,
+          "macro_f1": 0.7859189688760212
+        },
+        {
+          "target_fraction": 0.15000000000000002,
+          "routed": 0.15,
+          "macro_f1": 0.7855115053013225
+        },
+        {
+          "target_fraction": 0.2,
+          "routed": 0.2,
+          "macro_f1": 0.7853237399217958
+        },
+        {
+          "target_fraction": 0.25,
+          "routed": 0.25,
+          "macro_f1": 0.7853396527331467
+        },
+        {
+          "target_fraction": 0.30000000000000004,
+          "routed": 0.3,
+          "macro_f1": 0.7851731430803879
+        },
+        {
+          "target_fraction": 0.35000000000000003,
+          "routed": 0.35,
+          "macro_f1": 0.7855970722790069
+        },
+        {
+          "target_fraction": 0.4,
+          "routed": 0.4,
+          "macro_f1": 0.785732765292221
+        },
+        {
+          "target_fraction": 0.45,
+          "routed": 0.45,
+          "macro_f1": 0.7863159616069813
+        },
+        {
+          "target_fraction": 0.5,
+          "routed": 0.5,
+          "macro_f1": 0.7866104008806364
+        },
+        {
+          "target_fraction": 0.55,
+          "routed": 0.55,
+          "macro_f1": 0.7869911910175557
+        },
+        {
+          "target_fraction": 0.6000000000000001,
+          "routed": 0.6,
+          "macro_f1": 0.7869813811719292
+        },
+        {
+          "target_fraction": 0.65,
+          "routed": 0.65,
+          "macro_f1": 0.7865267535132809
+        },
+        {
+          "target_fraction": 0.7000000000000001,
+          "routed": 0.7,
+          "macro_f1": 0.7861267716878476
+        },
+        {
+          "target_fraction": 0.75,
+          "routed": 0.75,
+          "macro_f1": 0.7864646331344645
+        },
+        {
+          "target_fraction": 0.8,
+          "routed": 0.8,
+          "macro_f1": 0.7866833970251048
+        },
+        {
+          "target_fraction": 0.8500000000000001,
+          "routed": 0.85,
+          "macro_f1": 0.7871252560486499
+        },
+        {
+          "target_fraction": 0.9,
+          "routed": 0.9,
+          "macro_f1": 0.7878731456341018
+        },
+        {
+          "target_fraction": 0.9500000000000001,
+          "routed": 0.95,
+          "macro_f1": 0.7883331333379552
+        },
+        {
+          "target_fraction": 1.0,
+          "routed": 1.0,
+          "macro_f1": 0.7888450494117526
+        }
+      ],
+      "chosen_fraction": 0.0,
+      "val_threshold": Infinity,
+      "test_routed": 0.0,
+      "test_macro_f1": 0.7873852643353935
+    },
+    "confidence_cascade": {
+      "val_curve": [
+        {
+          "target_fraction": 0.0,
+          "routed": 0.0,
+          "macro_f1": 0.7869788980435594
+        },
+        {
+          "target_fraction": 0.05,
+          "routed": 0.05,
+          "macro_f1": 0.7920258754384535
+        },
+        {
+          "target_fraction": 0.1,
+          "routed": 0.1,
+          "macro_f1": 0.7950191357003069
+        },
+        {
+          "target_fraction": 0.15000000000000002,
+          "routed": 0.15,
+          "macro_f1": 0.7976067273880613
+        },
+        {
+          "target_fraction": 0.2,
+          "routed": 0.2,
+          "macro_f1": 0.7979524622498543
+        },
+        {
+          "target_fraction": 0.25,
+          "routed": 0.25,
+          "macro_f1": 0.7973256139571157
+        },
+        {
+          "target_fraction": 0.30000000000000004,
+          "routed": 0.3,
+          "macro_f1": 0.7970802178155644
+        },
+        {
+          "target_fraction": 0.35000000000000003,
+          "routed": 0.35,
+          "macro_f1": 0.7962963790826741
+        },
+        {
+          "target_fraction": 0.4,
+          "routed": 0.4,
+          "macro_f1": 0.7955278675607409
+        },
+        {
+          "target_fraction": 0.45,
+          "routed": 0.45,
+          "macro_f1": 0.7940006016109921
+        },
+        {
+          "target_fraction": 0.5,
+          "routed": 0.5,
+          "macro_f1": 0.7933830609019302
+        },
+        {
+          "target_fraction": 0.55,
+          "routed": 0.55,
+          "macro_f1": 0.7928821642362124
+        },
+        {
+          "target_fraction": 0.6000000000000001,
+          "routed": 0.6,
+          "macro_f1": 0.7924451252905556
+        },
+        {
+          "target_fraction": 0.65,
+          "routed": 0.65,
+          "macro_f1": 0.7917018729068857
+        },
+        {
+          "target_fraction": 0.7000000000000001,
+          "routed": 0.7,
+          "macro_f1": 0.7909598207158223
+        },
+        {
+          "target_fraction": 0.75,
+          "routed": 0.75,
+          "macro_f1": 0.7903304362177884
+        },
+        {
+          "target_fraction": 0.8,
+          "routed": 0.8,
+          "macro_f1": 0.7898623100474894
+        },
+        {
+          "target_fraction": 0.8500000000000001,
+          "routed": 0.85,
+          "macro_f1": 0.7895290009207167
+        },
+        {
+          "target_fraction": 0.9,
+          "routed": 0.9,
+          "macro_f1": 0.7893381541286008
+        },
+        {
+          "target_fraction": 0.9500000000000001,
+          "routed": 0.95,
+          "macro_f1": 0.7890607715559387
+        },
+        {
+          "target_fraction": 1.0,
+          "routed": 1.0,
+          "macro_f1": 0.7888450494117526
+        }
+      ],
+      "chosen_fraction": 0.0,
+      "val_threshold": Infinity,
+      "test_routed": 0.0,
+      "test_macro_f1": 0.7873852643353935
+    },
+    "rolling_vol": {
+      "val_curve": [
+        {
+          "target_fraction": 0.0,
+          "routed": 0.0,
+          "macro_f1": 0.7869788980435594
+        },
+        {
+          "target_fraction": 0.05,
+          "routed": 0.05,
+          "macro_f1": 0.7864468691898856
+        },
+        {
+          "target_fraction": 0.1,
+          "routed": 0.09997845756139595,
+          "macro_f1": 0.7861471543003691
+        },
+        {
+          "target_fraction": 0.15000000000000002,
+          "routed": 0.14997845756139594,
+          "macro_f1": 0.7865576572877582
+        },
+        {
+          "target_fraction": 0.2,
+          "routed": 0.19997845756139596,
+          "macro_f1": 0.7863777003444782
+        },
+        {
+          "target_fraction": 0.25,
+          "routed": 0.25,
+          "macro_f1": 0.7859561032734135
+        },
+        {
+          "target_fraction": 0.30000000000000004,
+          "routed": 0.3,
+          "macro_f1": 0.7853287417704221
+        },
+        {
+          "target_fraction": 0.35000000000000003,
+          "routed": 0.35,
+          "macro_f1": 0.7858881123457383
+        },
+        {
+          "target_fraction": 0.4,
+          "routed": 0.4,
+          "macro_f1": 0.7856951280425736
+        },
+        {
+          "target_fraction": 0.45,
+          "routed": 0.45,
+          "macro_f1": 0.7856349849241723
+        },
+        {
+          "target_fraction": 0.5,
+          "routed": 0.5,
+          "macro_f1": 0.785843230286596
+        },
+        {
+          "target_fraction": 0.55,
+          "routed": 0.5493537268418786,
+          "macro_f1": 0.7870735489365618
+        },
+        {
+          "target_fraction": 0.6000000000000001,
+          "routed": 0.5999138302455838,
+          "macro_f1": 0.7866505017141785
+        },
+        {
+          "target_fraction": 0.65,
+          "routed": 0.6497414907367514,
+          "macro_f1": 0.7867432268576041
+        },
+        {
+          "target_fraction": 0.7000000000000001,
+          "routed": 0.699978457561396,
+          "macro_f1": 0.7877232859909972
+        },
+        {
+          "target_fraction": 0.75,
+          "routed": 0.7499784575613959,
+          "macro_f1": 0.787743139667786
+        },
+        {
+          "target_fraction": 0.8,
+          "routed": 0.7999353726841878,
+          "macro_f1": 0.7881409965523032
+        },
+        {
+          "target_fraction": 0.8500000000000001,
+          "routed": 0.848233520034468,
+          "macro_f1": 0.7886390979907021
+        },
+        {
+          "target_fraction": 0.9,
+          "routed": 0.8819474364498061,
+          "macro_f1": 0.7889638585202398
+        },
+        {
+          "target_fraction": 0.9500000000000001,
+          "routed": 0.8819474364498061,
+          "macro_f1": 0.7889638585202398
+        },
+        {
+          "target_fraction": 1.0,
+          "routed": 1.0,
+          "macro_f1": 0.7888450494117526
+        }
+      ],
+      "chosen_fraction": 0.0,
+      "val_threshold": Infinity,
+      "test_routed": 0.0,
+      "test_macro_f1": 0.7873852643353935
+    },
+    "benefit_head": {
+      "val_curve": [
+        {
+          "target_fraction": 0.0,
+          "routed": 0.0,
+          "macro_f1": 0.7869788980435594
+        },
+        {
+          "target_fraction": 0.05,
+          "routed": 0.049569151227919,
+          "macro_f1": 0.785044977435236
+        },
+        {
+          "target_fraction": 0.1,
+          "routed": 0.09946143903489875,
+          "macro_f1": 0.7845886330904149
+        },
+        {
+          "target_fraction": 0.15000000000000002,
+          "routed": 0.14898750538560965,
+          "macro_f1": 0.7836632677488499
+        },
+        {
+          "target_fraction": 0.2,
+          "routed": 0.1996553209823352,
+          "macro_f1": 0.7845298872999503
+        },
+        {
+          "target_fraction": 0.25,
+          "routed": 0.2496984058595433,
+          "macro_f1": 0.7837781483123445
+        },
+        {
+          "target_fraction": 0.30000000000000004,
+          "routed": 0.29920292977165014,
+          "macro_f1": 0.7835210420347783
+        },
+        {
+          "target_fraction": 0.35000000000000003,
+          "routed": 0.3494829814735028,
+          "macro_f1": 0.7835597503112487
+        },
+        {
+          "target_fraction": 0.4,
+          "routed": 0.39971994829814733,
+          "macro_f1": 0.7838156309200524
+        },
+        {
+          "target_fraction": 0.45,
+          "routed": 0.44894442050840155,
+          "macro_f1": 0.7839564124755083
+        },
+        {
+          "target_fraction": 0.5,
+          "routed": 0.49946143903489876,
+          "macro_f1": 0.7839550192143419
+        },
+        {
+          "target_fraction": 0.55,
+          "routed": 0.5490736751400258,
+          "macro_f1": 0.7844474248706025
+        },
+        {
+          "target_fraction": 0.6000000000000001,
+          "routed": 0.5996553209823352,
+          "macro_f1": 0.784875940773786
+        },
+        {
+          "target_fraction": 0.65,
+          "routed": 0.6493752692804825,
+          "macro_f1": 0.7850078721063793
+        },
+        {
+          "target_fraction": 0.7000000000000001,
+          "routed": 0.6990736751400258,
+          "macro_f1": 0.7860549439564238
+        },
+        {
+          "target_fraction": 0.75,
+          "routed": 0.7498492029297716,
+          "macro_f1": 0.7864054536244294
+        },
+        {
+          "target_fraction": 0.8,
+          "routed": 0.7988367083153813,
+          "macro_f1": 0.7875692523777661
+        },
+        {
+          "target_fraction": 0.8500000000000001,
+          "routed": 0.8495906936665231,
+          "macro_f1": 0.7880331891453628
+        },
+        {
+          "target_fraction": 0.9,
+          "routed": 0.8995045239121069,
+          "macro_f1": 0.7883359222280965
+        },
+        {
+          "target_fraction": 0.9500000000000001,
+          "routed": 0.9498276604911676,
+          "macro_f1": 0.7890409564549943
+        },
+        {
+          "target_fraction": 1.0,
+          "routed": 1.0,
+          "macro_f1": 0.7888450494117526
+        }
+      ],
+      "chosen_fraction": 0.0,
+      "val_threshold": Infinity,
+      "test_routed": 0.0,
+      "test_macro_f1": 0.7873852643353935
+    },
+    "random": {
+      "val_curve": [
+        {
+          "target_fraction": 0.0,
+          "routed": 0.0,
+          "macro_f1": 0.7869788980435594
+        },
+        {
+          "target_fraction": 0.05,
+          "routed": 0.05,
+          "macro_f1": 0.7871956392387068
+        },
+        {
+          "target_fraction": 0.1,
+          "routed": 0.1,
+          "macro_f1": 0.787052358643161
+        },
+        {
+          "target_fraction": 0.15000000000000002,
+          "routed": 0.15,
+          "macro_f1": 0.7869349073553007
+        },
+        {
+          "target_fraction": 0.2,
+          "routed": 0.2,
+          "macro_f1": 0.7879090169254863
+        },
+        {
+          "target_fraction": 0.25,
+          "routed": 0.25,
+          "macro_f1": 0.7881511960051247
+        },
+        {
+          "target_fraction": 0.30000000000000004,
+          "routed": 0.3,
+          "macro_f1": 0.7878873746010236
+        },
+        {
+          "target_fraction": 0.35000000000000003,
+          "routed": 0.35,
+          "macro_f1": 0.7882642928696816
+        },
+        {
+          "target_fraction": 0.4,
+          "routed": 0.4,
+          "macro_f1": 0.7875395377709191
+        },
+        {
+          "target_fraction": 0.45,
+          "routed": 0.45,
+          "macro_f1": 0.7881670581212826
+        },
+        {
+          "target_fraction": 0.5,
+          "routed": 0.5,
+          "macro_f1": 0.7877182373593015
+        },
+        {
+          "target_fraction": 0.55,
+          "routed": 0.55,
+          "macro_f1": 0.7872927145735766
+        },
+        {
+          "target_fraction": 0.6000000000000001,
+          "routed": 0.6,
+          "macro_f1": 0.7872420238402368
+        },
+        {
+          "target_fraction": 0.65,
+          "routed": 0.65,
+          "macro_f1": 0.7876472793544189
+        },
+        {
+          "target_fraction": 0.7000000000000001,
+          "routed": 0.7,
+          "macro_f1": 0.7873895621859028
+        },
+        {
+          "target_fraction": 0.75,
+          "routed": 0.75,
+          "macro_f1": 0.7875681382511468
+        },
+        {
+          "target_fraction": 0.8,
+          "routed": 0.8,
+          "macro_f1": 0.7872389591427776
+        },
+        {
+          "target_fraction": 0.8500000000000001,
+          "routed": 0.85,
+          "macro_f1": 0.787808109308633
+        },
+        {
+          "target_fraction": 0.9,
+          "routed": 0.9,
+          "macro_f1": 0.7884449090655726
+        },
+        {
+          "target_fraction": 0.9500000000000001,
+          "routed": 0.95,
+          "macro_f1": 0.7880761283820273
+        },
+        {
+          "target_fraction": 1.0,
+          "routed": 1.0,
+          "macro_f1": 0.7888450494117526
+        }
+      ],
+      "chosen_fraction": 0.0,
+      "val_threshold": Infinity,
+      "test_routed": 0.0,
+      "test_macro_f1": 0.7873852643353935
+    }
+  },
+  "test_cheap_f1": 0.7873852643353935,
+  "test_dense_f1": 0.8020416238855299,
+  "latency": {
+    "device": "cuda:0",
+    "n_windows": 20000,
+    "batch": 1024,
+    "mode": "eval+no_grad, cold-start excluded (2 warm-up runs)",
+    "cheap_only_s": 1.1355822000004991,
+    "dense_heavy_s": 0.3788156999999046,
+    "hybrid_learned_gate_s": 0.4347281999998813,
+    "hybrid_at_fraction_s": {
+      "0.0": 0.37090730000090844,
+      "0.1": 2.0553975999991962,
+      "0.25": 1.3436394000000291,
+      "0.5": 0.6462763999988965,
+      "1.0": 1.1749103999991348
+    }
+  }
+}

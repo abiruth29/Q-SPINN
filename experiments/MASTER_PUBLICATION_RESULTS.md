@@ -1,8 +1,6 @@
-> **LEGACY RESULTS - NOT VALID UNDER THE v3.1 PROTOCOL.** Produced before the v3.1 corrections. Do not cite; regenerate with `docs/RUNBOOK_TEAMMATE.md`. Claims about DeepLOB gains, crash probability, compute savings or BTC lead-lag are retracted.
-
 # Q-SPINN — Master Publication Experimental Results
 
-**Last Updated:** 2026-10-20T11:48:52.723435  
+**Last Updated:** 2026-10-22T05:55:39.546388  
 **Hardware:** NVIDIA GeForce RTX 3060 Laptop GPU  
 **Execution Mode:** Unattended Automated Experimental Suite  
 
@@ -10,16 +8,16 @@
 
 ## 1. Multi-Horizon Benchmarking on FI-2010 (Section 25)
 
-Benchmark results across standard DeepLOB prediction horizons ($k=10, 20, 50$ ticks).
+Benchmark results across standard FI-2010 prediction horizons (Setup 2) ($k=10, 20, 50$ ticks).
 
-| Horizon | Accuracy | Macro-F1 | Gate Rate | Hermiticity ‖H−H†‖ | $\omega(A_t)$ (EWS Margin) | Crash Prob | Majority Baseline |
-|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| k=10 | 0.804 | 0.746 | 0.100 | 0.00e+00 | -0.0062 | 19.3% | 0.642 |
-| k=20 | 0.711 | 0.679 | 0.104 | 0.00e+00 | -0.0019 | 24.9% | 0.541 |
-| k=50 | 0.797 | 0.794 | 0.053 | 0.00e+00 | -0.0125 | 14.4% | 0.374 |
+| Horizon (mean ± std over seeds) | Accuracy | Macro-F1 | Gate Rate | $\omega(A_t)$ (latent-flow diagnostic) | Majority acc | Majority macro-F1 |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| k=10 | Pending | — | — | — | — | — |
+| k=20 | Pending | — | — | — | — | — |
+| k=50 | Pending | — | — | — | — | — |
 
 
-*Reference Baseline (Zhang et al. DeepLOB): k=10 F1 ~0.57, k=20 F1 ~0.59, k=50 F1 ~0.61.*
+*Baselines (LSTM, re-implemented DeepLOB) are trained on the same Setup 2 split and epoch budget inside each run; see the per-run RESULTS_k*_s*.md. Literature numbers are not comparable (different split) and are not quoted.*
 
 ---
 
@@ -27,14 +25,13 @@ Benchmark results across standard DeepLOB prediction horizons ($k=10, 20, 50$ ti
 
 Statistical significance across 5 random seeds (Seeds 0, 1, 2, 3, 4):
 
-| Run | Accuracy | Macro-F1 | Gate Rate | $\omega(A_t)$ | Crash Prob |
+| Run | Accuracy | Macro-F1 | Gate Rate | $\omega(A_t)$ | ω>0 rate (unvalidated) |
 |:---|:---:|:---:|:---:|:---:|:---:|
-| Seed 0 | 0.804 | 0.746 | 0.100 | -0.0062 | 19.3% |
-| Seed 1 | 0.802 | 0.747 | 0.102 | -0.0065 | 18.0% |
-| Seed 2 | 0.798 | 0.742 | 0.106 | -0.0077 | 18.4% |
-| Seed 3 | 0.805 | 0.747 | 0.103 | -0.0068 | 18.7% |
-| Seed 4 | 0.806 | 0.752 | 0.102 | -0.0067 | 20.3% |
-| **Mean ± Std (N=5)** | **0.803 ± 0.003** | **0.747 ± 0.003** | **0.102 ± 0.002** | **-0.0068 ± 0.0005** | **18.9%** |
+| Seed 0 | Pending | — | — | — | — |
+| Seed 1 | Pending | — | — | — | — |
+| Seed 2 | Pending | — | — | — | — |
+| Seed 3 | Pending | — | — | — | — |
+| Seed 4 | Pending | — | — | — | — |
 
 
 ---
@@ -45,18 +42,19 @@ Validates cross-asset Magnetic Graph Laplacian coupling on Binance microstructur
 
 | Architecture | Accuracy | Macro-F1 | Gate Rate | Status |
 |:---|:---:|:---:|:---:|:---:|
-| **Q-SPINN Multi-Asset** | 0.510 | 0.389 | 0.010 | ✅ Trained |
+| **Q-SPINN Multi-Asset** | 0.539 | 0.528 | 0.037 | ✅ Trained |
 
 
-### Empirical Lead-Lag Discovery (Objective O2)
-- **BTC $\to$ ETH Phase Flux ($\Phi_{0,1}$):** `-0.3973` rad
-- **BTC $\to$ SOL Phase Flux ($\Phi_{0,2}$):** `+1.7378` rad
-- **Empirical Interpretation:** Positive phase angle demonstrates that BTC microstructure movements dynamically precede altcoin order flow, validating the continuous-time Magnetic Graph Laplacian on decentralized assets.
+### Phase-matrix diagnostic (no lead-lag claim)
+- **BTC-ETH-SOL loop flux (gauge-invariant):** `-1.0577` rad
+- Individual edge phases are gauge-dependent and are not reported. A lead-lag statement requires an out-of-sample predictive
+  increment over directional temporal baselines, which this run does not test.
 
 ---
 
-## 4. Key Quantitative Confirmations
+## 4. How to read these tables
 
-1. **Gate Sparsity & Compute Efficiency:** Dense PINN compute is activated only on ~5–10% of ticks, delivering up to a 90–95% compute reduction in production.
-2. **Phase-Space EWS Stability:** The Numerical Abscissa $\omega(A_t)$ strictly maintains contractive bounds ($\le 0$) during normal markets, transitioning to positive values solely during true volatility shocks.
-3. **Exact Complex Propagation:** Exact Van Loan continuous-to-discrete covariance integration achieves machine-precision Hermiticity (‖H−H†‖ = 0.00e+00).
+1. The gate rate is a routing-budget statistic, not a compute saving; use the measured latency in `routing_study_k*_s*.json`.
+2. $\omega(A_t)$ is a latent-flow diagnostic; whether it forecasts instability is decided only by `early_warning_k*_s*.json`.
+3. $\|H-H^\dagger\|=0$ because $H$ is constructed Hermitian; it is a code check, not a result.
+4. Every number here was produced under protocol `v3.1.1-setup2-commonclock`; results from other protocols are ignored.

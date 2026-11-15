@@ -126,6 +126,49 @@ def choose_budget(curve_val, min_f1_ratio_of_dense: float = 0.99):
     return 1.0
 
 
+# ─────────────────────── headroom (review 12) ──────────────────────────────
+def complementarity(cheap_pred, heavy_pred, y) -> Dict[str, float]:
+    """Share of rows where both / only cheap / only heavy / neither expert is right.
+    `only_heavy` is the most any router can gain; `only_cheap` is what a router loses by routing those rows."""
+    c = np.asarray(cheap_pred) == np.asarray(y)
+    h = np.asarray(heavy_pred) == np.asarray(y)
+    n = max(len(c), 1)
+    return dict(both_right=float(np.sum(c & h) / n), only_cheap=float(np.sum(c & ~h) / n),
+                only_heavy=float(np.sum(~c & h) / n), both_wrong=float(np.sum(~c & ~h) / n))
+
+
+def oracle_scores(cheap_pred, heavy_pred, y, seed: int = 0) -> np.ndarray:
+    """Label-aware ORACLE routing score (an upper bound, never deployable): +1 where only the heavy expert is right,
+    -1 where only the cheap one is, 0 otherwise; a tiny random jitter breaks ties so budgets are met exactly."""
+    c = np.asarray(cheap_pred) == np.asarray(y); h = np.asarray(heavy_pred) == np.asarray(y)
+    s = (~c & h).astype(float) - (c & ~h).astype(float)
+    return s + 1e-6 * np.random.default_rng(seed).random(len(s))
+
+
+def latency_samples(fn, n_calls: int, device: Optional[torch.device] = None, warmup: int = 20) -> Dict[str, float]:
+    """Per-call wall-clock (ms) of fn(i) for i in range(n_calls), with warm-up and device sync around every call.
+    Returns median and tail percentiles; this is the streaming (one window at a time) latency, not throughput."""
+    sync = (lambda: torch.cuda.synchronize()) if (device is not None and device.type == "cuda") else (lambda: None)
+    for i in range(min(warmup, n_calls)): fn(i)
+    ts = np.empty(n_calls)
+    for i in range(n_calls):
+        sync(); t0 = time.perf_counter(); fn(i); sync(); ts[i] = (time.perf_counter() - t0) * 1e3
+    return dict(n=int(n_calls), median_ms=float(np.median(ts)), p90_ms=float(np.percentile(ts, 90)),
+                p99_ms=float(np.percentile(ts, 99)), mean_ms=float(ts.mean()))
+
+
+def timed_reps(fn, device: Optional[torch.device] = None, warmup: int = 3, reps: int = 20) -> Dict[str, float]:
+    """Like `timed`, but returns the spread too (median, IQR, min, max in seconds) so noisy timings are visible."""
+    sync = (lambda: torch.cuda.synchronize()) if (device is not None and device.type == "cuda") else (lambda: None)
+    for _ in range(warmup): fn()
+    ts = []
+    for _ in range(reps):
+        sync(); t0 = time.perf_counter(); fn(); sync(); ts.append(time.perf_counter() - t0)
+    ts = np.asarray(ts)
+    return dict(median_s=float(np.median(ts)), q25_s=float(np.percentile(ts, 25)), q75_s=float(np.percentile(ts, 75)),
+                min_s=float(ts.min()), max_s=float(ts.max()), reps=int(reps))
+
+
 # ─────────────────────────── 09: conditional inference ─────────────────────
 @torch.no_grad()
 def conditional_infer(cheap_logits: torch.Tensor, sel: torch.Tensor,

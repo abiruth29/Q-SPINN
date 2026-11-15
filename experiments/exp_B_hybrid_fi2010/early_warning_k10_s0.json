@@ -1,0 +1,56 @@
+{
+  "omega": {
+    "auroc": 0.6297315445537388,
+    "auprc": 0.09213788970050506,
+    "brier": 0.03846992640980887,
+    "alert_threshold": 0.07821360884449291,
+    "test_label_prevalence": 0.03925123379519719,
+    "events_total": 561,
+    "events_evaluable": 551,
+    "events_censored": 10,
+    "detected": 394,
+    "detection_rate": 0.7150635208711433,
+    "mean_lead_rows": 8.713197969543147,
+    "alarms": 3666,
+    "false_alarms": 3268,
+    "alarms_censored": 0,
+    "exposure_rows": 139002,
+    "policy": {
+      "tau": 20,
+      "refractory": 20,
+      "renew_every": 20
+    },
+    "false_alarms_per_unit_time": 23.510453087005942
+  },
+  "rolling_vol": {
+    "auroc": 0.7874684604046283,
+    "auprc": 0.2024128053559799,
+    "brier": 0.03529250497057532,
+    "alert_threshold": 0.13284605160256466,
+    "test_label_prevalence": 0.03925123379519719,
+    "events_total": 561,
+    "events_evaluable": 551,
+    "events_censored": 10,
+    "detected": 77,
+    "detection_rate": 0.1397459165154265,
+    "mean_lead_rows": 11.090909090909092,
+    "alarms": 351,
+    "false_alarms": 271,
+    "alarms_censored": 0,
+    "exposure_rows": 139002,
+    "policy": {
+      "tau": 20,
+      "refractory": 20,
+      "renew_every": 20
+    },
+    "false_alarms_per_unit_time": 1.9496122357951682
+  },
+  "event_definition": {
+    "signal": "|delta mid| per row (0 across joins)",
+    "threshold_train_q99": 0.0019998550415039062,
+    "refractory_rows": 20,
+    "alarm_policy": "episode start + renewal every tau rows while alert persists",
+    "at_risk_clock": "rows with a valid input window and a scored future window; events/alarms whose lead/follow window leaves that set are censored, not counted",
+    "false_alarms_per_unit_time": "per 1000 eligible rows (not per hour)"
+  }
+}
