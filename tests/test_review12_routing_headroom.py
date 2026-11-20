@@ -59,7 +59,7 @@ def test_study_runs_end_to_end_on_synthetic_windows(tmp_path):
     Xva, yva, dva = mk(400); Xte, yte, dte = mk(400)
     W = dict(Xva=Xva, yva=yva, dt_va=dva, Xte=Xte, yte=yte, dt_te=dte)
     a = SimpleNamespace(weights=str(w), seed=0, block=20, n_boot=20, batch=32, reps=2, lat_windows=64,
-                        stream_windows=5, cpu_only=True)
+                        stream_windows=5, cpu_only=True, slow_snn=False)
     log = S.ExperimentLogger(tmp_path / "s.log", experiment_name="test")
     rep = S.analysis(a, log, torch.device("cpu"), W)
     assert set(rep["routers"]) == {"learned_gate", "confidence_cascade", "btc_rolling_vol", "benefit_head_valfit", "random"}

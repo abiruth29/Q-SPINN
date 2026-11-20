@@ -336,6 +336,47 @@ def propagate(psi: torch.Tensor, H: torch.Tensor, S: torch.Tensor, dt: float = 1
     return U, L_pde, L_norm
 
 
+# ── fast SNN inference (review 12: the cheap path must actually be cheap) ─────
+# The training forward of IrregularLIFLayer / LeakyReadout loops over time in Python, calling the Linear layer once
+# per step.  At inference (no autograd) two exact rewrites remove most of that work:
+#   * the input projection fc(x_t) does not depend on the membrane state -> one batched matmul over all T steps,
+#     and the leak factors exp(-dt/tau) likewise; only the elementwise recurrence stays sequential (TorchScript).
+#   * the leaky readout is LINEAR: U_T = sum_t beta^(T-1-t) (W s_t + b) = W (sum_t w_t s_t) + b sum_t w_t.
+# Values match the loop up to float re-association (tests compare both paths).
+def _lif_recurrence_py(cur: torch.Tensor, beta: torch.Tensor):
+    B, T, N = cur.shape
+    mem = torch.zeros(B, N, dtype=cur.dtype, device=cur.device)
+    out = torch.empty_like(cur)
+    for t in range(T):
+        mem = beta[:, t] * mem + cur[:, t]
+        spk = ((mem - 1.0) > 0).to(cur.dtype)       # same expression as SurrogateSpike.forward(mem - 1.0)
+        mem = mem - spk
+        out[:, t] = spk
+    return out, mem
+
+
+try:
+    _lif_recurrence = torch.jit.script(_lif_recurrence_py)
+except Exception:                                   # TorchScript unavailable -> same maths in Python
+    _lif_recurrence = _lif_recurrence_py
+
+
+def lif_forward_fast(fc: nn.Linear, tau_m: torch.Tensor, x_seq: torch.Tensor, dt_seq: torch.Tensor):
+    """Inference-only IrregularLIFLayer forward: identical maths, batched projection, scripted recurrence."""
+    tau = torch.nn.functional.softplus(tau_m) + 1e-3
+    cur = fc(x_seq)                                 # [B, T, N] in one call
+    beta = torch.exp(-dt_seq / tau).unsqueeze(-1)   # [B, T, 1]
+    return _lif_recurrence(cur.contiguous(), beta.contiguous())
+
+
+def leaky_readout_fast(fc: nn.Linear, beta: float, s_seq: torch.Tensor) -> torch.Tensor:
+    """Inference-only LeakyReadout forward in closed form (exact for the linear leaky integrator)."""
+    T = s_seq.shape[1]
+    w = beta ** torch.arange(T - 1, -1, -1, device=s_seq.device, dtype=s_seq.dtype)
+    s = torch.einsum("btn,t->bn", s_seq, w)
+    return torch.nn.functional.linear(s, fc.weight, fc.bias * w.sum())
+
+
 # ── benefit-trained routing gate (review 4, item 3) ───────────────────────────
 def expert_benefit(cheap_logits: torch.Tensor, heavy_logits: torch.Tensor, y: torch.Tensor):
     """Per-row predictive benefit of the heavy expert: CE(cheap) - CE(heavy).  Both inputs are detached teachers."""

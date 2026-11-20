@@ -47,7 +47,8 @@ from logger import ExperimentLogger
 from checkpoint import save_checkpoint, load_checkpoint, guard_nan, fingerprint_of, set_run_fingerprint
 from qspinn_core import (propagate, scale_anchor, bound_fro, hermitian_from_raw, symmetric_from_raw, GENERATOR_VERSION,
                          StepGuard, SpikeEncoder, route_exact, RateMeter, load_state_compat,
-                         stage_c_mode, heavy_teacher_ctx, expert_benefit, benefit_gate_loss)
+                         stage_c_mode, heavy_teacher_ctx, expert_benefit, benefit_gate_loss,
+                         lif_forward_fast, leaky_readout_fast)
 
 # GPU Optimizations
 if torch.cuda.is_available():
@@ -108,9 +109,12 @@ class IrregularLIFLayer(nn.Module):
         self.fc = nn.Linear(n_in, n_out)
         self.tau_m = nn.Parameter(torch.tensor(tau_m))
         self.register_buffer("alpha", torch.tensor(2.0))   # FIXED surrogate slope (hyperparameter, not trained)
+        self.fast_infer = True
 
     def forward(self, x_seq, dt_seq):
         import torch.nn.functional as F
+        if self.fast_infer and not torch.is_grad_enabled():      # exact inference fast path (review 12)
+            return lif_forward_fast(self.fc, self.tau_m, x_seq, dt_seq)
         B, T, _ = x_seq.shape
         mem = torch.zeros(B, self.fc.out_features, device=x_seq.device)
         out = []
@@ -133,7 +137,10 @@ class LeakyReadout(nn.Module):
         super().__init__()
         self.fc = nn.Linear(n_in, n_out)
         self.beta = beta
+        self.fast_infer = True
     def forward(self, s_seq):
+        if self.fast_infer and not torch.is_grad_enabled():      # closed form, exact (review 12)
+            return leaky_readout_fast(self.fc, self.beta, s_seq)
         U = torch.zeros(s_seq.shape[0], self.fc.out_features, device=s_seq.device)
         for t in range(s_seq.shape[1]):
             U = self.beta * U + self.fc(s_seq[:, t])
