@@ -1,0 +1,936 @@
+{
+  "config": {
+    "weights": "experiments/exp_B_hybrid_fi2010/qspinn_fi2010_k10_s4.pt",
+    "horizon": 10,
+    "seed": 4,
+    "block": 200,
+    "n_boot": 1000,
+    "generated": "2026-11-21T04:42:48"
+  },
+  "n_val": 46420,
+  "n_test": 139152,
+  "test_spike_rates": {
+    "encoder_input": 0.06251958808697297,
+    "lif1": 0.12467112996577669,
+    "lif2": 0.20857347447261929
+  },
+  "test_cheap_f1": {
+    "point": 0.784584264248919,
+    "lo": 0.7813544123725625,
+    "hi": 0.788396169034817
+  },
+  "test_dense_heavy_f1": {
+    "point": 0.8002604702611363,
+    "lo": 0.7965737120245762,
+    "hi": 0.8039213292047545
+  },
+  "test_heavy_minus_cheap": {
+    "mean": 0.015573404520964777,
+    "lo": 0.012937997454341866,
+    "hi": 0.01837444984035002
+  },
+  "complementarity": {
+    "val": {
+      "both_right": 0.7677725118483413,
+      "only_cheap": 0.05644118914261095,
+      "only_heavy": 0.06428263679448513,
+      "both_wrong": 0.11150366221456269
+    },
+    "test": {
+      "both_right": 0.811745429458434,
+      "only_cheap": 0.04332672185811199,
+      "only_heavy": 0.05423565597332414,
+      "both_wrong": 0.09069219271012993
+    }
+  },
+  "oracle_test_curve": [
+    {
+      "target_fraction": 0.0,
+      "routed": 0.0,
+      "macro_f1": 0.784584264248919
+    },
+    {
+      "target_fraction": 0.05,
+      "routed": 0.049995688168333906,
+      "macro_f1": 0.8577150721580967
+    },
+    {
+      "target_fraction": 0.1,
+      "routed": 0.09999856272277798,
+      "macro_f1": 0.8639256551679454
+    },
+    {
+      "target_fraction": 0.15,
+      "routed": 0.14999425089111187,
+      "macro_f1": 0.8638528429350852
+    },
+    {
+      "target_fraction": 0.2,
+      "routed": 0.19999712544555595,
+      "macro_f1": 0.8637983708454572
+    },
+    {
+      "target_fraction": 0.25,
+      "routed": 0.25,
+      "macro_f1": 0.8636867493150704
+    },
+    {
+      "target_fraction": 0.3,
+      "routed": 0.2999956881683339,
+      "macro_f1": 0.8636468912109899
+    },
+    {
+      "target_fraction": 0.35,
+      "routed": 0.34999856272277796,
+      "macro_f1": 0.8634850980963095
+    },
+    {
+      "target_fraction": 0.4,
+      "routed": 0.3999942508911119,
+      "macro_f1": 0.8634387490184534
+    },
+    {
+      "target_fraction": 0.45,
+      "routed": 0.4499971254455559,
+      "macro_f1": 0.8634401562724445
+    },
+    {
+      "target_fraction": 0.5,
+      "routed": 0.5,
+      "macro_f1": 0.8634146691426562
+    },
+    {
+      "target_fraction": 0.55,
+      "routed": 0.5499956881683339,
+      "macro_f1": 0.8633503295841236
+    },
+    {
+      "target_fraction": 0.6,
+      "routed": 0.599998562722778,
+      "macro_f1": 0.8633244965538074
+    },
+    {
+      "target_fraction": 0.65,
+      "routed": 0.6499942508911118,
+      "macro_f1": 0.8632532471634985
+    },
+    {
+      "target_fraction": 0.7,
+      "routed": 0.6999971254455559,
+      "macro_f1": 0.863209883403569
+    },
+    {
+      "target_fraction": 0.75,
+      "routed": 0.75,
+      "macro_f1": 0.8631207223145966
+    },
+    {
+      "target_fraction": 0.8,
+      "routed": 0.7999956881683339,
+      "macro_f1": 0.863051226826002
+    },
+    {
+      "target_fraction": 0.85,
+      "routed": 0.849998562722778,
+      "macro_f1": 0.8630387909367411
+    },
+    {
+      "target_fraction": 0.9,
+      "routed": 0.8999942508911118,
+      "macro_f1": 0.8630013134892028
+    },
+    {
+      "target_fraction": 0.95,
+      "routed": 0.9499971254455559,
+      "macro_f1": 0.8629068090190888
+    },
+    {
+      "target_fraction": 1.0,
+      "routed": 1.0,
+      "macro_f1": 0.8002604702611363
+    }
+  ],
+  "routers": {
+    "learned_gate": {
+      "chosen_fraction": 0.0,
+      "test_routed": 0.0,
+      "test_macro_f1": 0.784584264248919,
+      "test_curve": [
+        {
+          "target_fraction": 0.0,
+          "routed": 0.0,
+          "macro_f1": 0.784584264248919
+        },
+        {
+          "target_fraction": 0.05,
+          "routed": 0.03573071173968035,
+          "macro_f1": 0.7853027077182081
+        },
+        {
+          "target_fraction": 0.1,
+          "routed": 0.07080027595722663,
+          "macro_f1": 0.7856495028511636
+        },
+        {
+          "target_fraction": 0.15,
+          "routed": 0.10465534092215707,
+          "macro_f1": 0.7862297899792297
+        },
+        {
+          "target_fraction": 0.2,
+          "routed": 0.14014171553409221,
+          "macro_f1": 0.7870498465134425
+        },
+        {
+          "target_fraction": 0.25,
+          "routed": 0.17669886167644014,
+          "macro_f1": 0.7882698566173395
+        },
+        {
+          "target_fraction": 0.3,
+          "routed": 0.2145495573186156,
+          "macro_f1": 0.7889141562112217
+        },
+        {
+          "target_fraction": 0.35,
+          "routed": 0.25266614924686676,
+          "macro_f1": 0.7894286852263838
+        },
+        {
+          "target_fraction": 0.4,
+          "routed": 0.2939303782913648,
+          "macro_f1": 0.7903078135378908
+        },
+        {
+          "target_fraction": 0.45,
+          "routed": 0.3346843739220421,
+          "macro_f1": 0.7916292726388136
+        },
+        {
+          "target_fraction": 0.5,
+          "routed": 0.3801023341382086,
+          "macro_f1": 0.7928155625174304
+        },
+        {
+          "target_fraction": 0.55,
+          "routed": 0.4281576980568012,
+          "macro_f1": 0.7942095388515696
+        },
+        {
+          "target_fraction": 0.6,
+          "routed": 0.478663619638956,
+          "macro_f1": 0.7954371069270881
+        },
+        {
+          "target_fraction": 0.65,
+          "routed": 0.5338191330343797,
+          "macro_f1": 0.7955715926196408
+        },
+        {
+          "target_fraction": 0.7,
+          "routed": 0.5930062090375992,
+          "macro_f1": 0.7962793709639621
+        },
+        {
+          "target_fraction": 0.75,
+          "routed": 0.6584957456594228,
+          "macro_f1": 0.7972811792422773
+        },
+        {
+          "target_fraction": 0.8,
+          "routed": 0.7267520409336553,
+          "macro_f1": 0.7981681576039473
+        },
+        {
+          "target_fraction": 0.85,
+          "routed": 0.7992626767850983,
+          "macro_f1": 0.798987783163696
+        },
+        {
+          "target_fraction": 0.9,
+          "routed": 0.8701923076923077,
+          "macro_f1": 0.7991709279486185
+        },
+        {
+          "target_fraction": 0.95,
+          "routed": 0.9413590893411521,
+          "macro_f1": 0.799694883102148
+        },
+        {
+          "target_fraction": 1.0,
+          "routed": 1.0,
+          "macro_f1": 0.8002604702611363
+        }
+      ],
+      "vs_random_at_matched_fraction": [
+        {
+          "target_fraction": 0.05,
+          "routed": 0.03573071173968035,
+          "diff_mean": 0.00015523125445408658,
+          "lo": -0.0007159127392875219,
+          "hi": 0.0010341966986467108,
+          "significant": false
+        },
+        {
+          "target_fraction": 0.1,
+          "routed": 0.07080027595722663,
+          "diff_mean": -0.00029746077849358865,
+          "lo": -0.0015736819203356566,
+          "hi": 0.0008414751408508527,
+          "significant": false
+        },
+        {
+          "target_fraction": 0.2,
+          "routed": 0.14014171553409221,
+          "diff_mean": -0.0002716212876425529,
+          "lo": -0.0018333881872208747,
+          "hi": 0.0011582038144202886,
+          "significant": false
+        }
+      ],
+      "vs_dense_heavy": [
+        {
+          "target_fraction": 0.1,
+          "routed": 0.07080027595722663,
+          "diff_mean": -0.014608097987572968,
+          "lo": -0.01719449165417931,
+          "hi": -0.012325055174858901,
+          "significant": true
+        },
+        {
+          "target_fraction": 0.2,
+          "routed": 0.14014171553409221,
+          "diff_mean": -0.013260797393206722,
+          "lo": -0.015592977761801482,
+          "hi": -0.011155115546487786,
+          "significant": true
+        },
+        {
+          "target_fraction": 0.3,
+          "routed": 0.2145495573186156,
+          "diff_mean": -0.011449322835892912,
+          "lo": -0.013601705174887771,
+          "hi": -0.009446704236481224,
+          "significant": true
+        }
+      ]
+    },
+    "confidence_cascade": {
+      "chosen_fraction": 0.0,
+      "test_routed": 0.0,
+      "test_macro_f1": 0.784584264248919,
+      "test_curve": [
+        {
+          "target_fraction": 0.0,
+          "routed": 0.0,
+          "macro_f1": 0.784584264248919
+        },
+        {
+          "target_fraction": 0.05,
+          "routed": 0.047430148327009314,
+          "macro_f1": 0.7929501533924946
+        },
+        {
+          "target_fraction": 0.1,
+          "routed": 0.09001667241577556,
+          "macro_f1": 0.7988902186710155
+        },
+        {
+          "target_fraction": 0.15,
+          "routed": 0.13673536851787974,
+          "macro_f1": 0.8030990261311571
+        },
+        {
+          "target_fraction": 0.2,
+          "routed": 0.18269230769230768,
+          "macro_f1": 0.8044822549227731
+        },
+        {
+          "target_fraction": 0.25,
+          "routed": 0.23076204438312062,
+          "macro_f1": 0.805802253802309
+        },
+        {
+          "target_fraction": 0.3,
+          "routed": 0.28388381050937106,
+          "macro_f1": 0.806014676298128
+        },
+        {
+          "target_fraction": 0.35,
+          "routed": 0.33793980682994135,
+          "macro_f1": 0.805718067546616
+        },
+        {
+          "target_fraction": 0.4,
+          "routed": 0.38920748533977234,
+          "macro_f1": 0.8051384349850937
+        },
+        {
+          "target_fraction": 0.45,
+          "routed": 0.44066200988846727,
+          "macro_f1": 0.8045806216725501
+        },
+        {
+          "target_fraction": 0.5,
+          "routed": 0.4930507646314821,
+          "macro_f1": 0.8041842978311461
+        },
+        {
+          "target_fraction": 0.55,
+          "routed": 0.5504628032654938,
+          "macro_f1": 0.8035814879216782
+        },
+        {
+          "target_fraction": 0.6,
+          "routed": 0.6029377946418305,
+          "macro_f1": 0.802851274054901
+        },
+        {
+          "target_fraction": 0.65,
+          "routed": 0.6573962285845694,
+          "macro_f1": 0.8026485697851511
+        },
+        {
+          "target_fraction": 0.7,
+          "routed": 0.7123002184661378,
+          "macro_f1": 0.8021386446636388
+        },
+        {
+          "target_fraction": 0.75,
+          "routed": 0.7683324709670001,
+          "macro_f1": 0.8014401119302909
+        },
+        {
+          "target_fraction": 0.8,
+          "routed": 0.8258020006898931,
+          "macro_f1": 0.801108454978996
+        },
+        {
+          "target_fraction": 0.85,
+          "routed": 0.8788375301828216,
+          "macro_f1": 0.8008671163958065
+        },
+        {
+          "target_fraction": 0.9,
+          "routed": 0.9272450270208118,
+          "macro_f1": 0.8007215254111534
+        },
+        {
+          "target_fraction": 0.95,
+          "routed": 0.9702627342761871,
+          "macro_f1": 0.8004620351318694
+        },
+        {
+          "target_fraction": 1.0,
+          "routed": 1.0,
+          "macro_f1": 0.8002604702611363
+        }
+      ],
+      "vs_random_at_matched_fraction": [
+        {
+          "target_fraction": 0.05,
+          "routed": 0.047430148327009314,
+          "diff_mean": 0.007613630880998723,
+          "lo": 0.0063669869214005165,
+          "hi": 0.008925802102746969,
+          "significant": true
+        },
+        {
+          "target_fraction": 0.1,
+          "routed": 0.09001667241577556,
+          "diff_mean": 0.013256018492763375,
+          "lo": 0.011648769345139077,
+          "hi": 0.014828489644465625,
+          "significant": true
+        },
+        {
+          "target_fraction": 0.2,
+          "routed": 0.18269230769230768,
+          "diff_mean": 0.016601172074418254,
+          "lo": 0.014750200538996918,
+          "hi": 0.01844207384798553,
+          "significant": true
+        }
+      ],
+      "vs_dense_heavy": [
+        {
+          "target_fraction": 0.1,
+          "routed": 0.09001667241577556,
+          "diff_mean": -0.001148742217306428,
+          "lo": -0.003308800864714828,
+          "hi": 0.0010183043009650557,
+          "significant": false
+        },
+        {
+          "target_fraction": 0.2,
+          "routed": 0.18269230769230768,
+          "diff_mean": 0.0043206866470420005,
+          "lo": 0.002511604826075331,
+          "hi": 0.0061440714550521774,
+          "significant": true
+        },
+        {
+          "target_fraction": 0.3,
+          "routed": 0.28388381050937106,
+          "diff_mean": 0.005962138608637344,
+          "lo": 0.004615676729607621,
+          "hi": 0.0072481287476022695,
+          "significant": true
+        }
+      ]
+    },
+    "rolling_vol": {
+      "chosen_fraction": 0.0,
+      "test_routed": 0.0,
+      "test_macro_f1": 0.784584264248919,
+      "test_curve": [
+        {
+          "target_fraction": 0.0,
+          "routed": 0.0,
+          "macro_f1": 0.784584264248919
+        },
+        {
+          "target_fraction": 0.05,
+          "routed": 0.03506237783143613,
+          "macro_f1": 0.7848010460616899
+        },
+        {
+          "target_fraction": 0.1,
+          "routed": 0.06592790617454294,
+          "macro_f1": 0.785148888689655
+        },
+        {
+          "target_fraction": 0.15,
+          "routed": 0.08948487984362424,
+          "macro_f1": 0.7853113633931249
+        },
+        {
+          "target_fraction": 0.2,
+          "routed": 0.11248850178222375,
+          "macro_f1": 0.7853446858473502
+        },
+        {
+          "target_fraction": 0.25,
+          "routed": 0.13805047717603772,
+          "macro_f1": 0.7858874166185728
+        },
+        {
+          "target_fraction": 0.3,
+          "routed": 0.1654377946418305,
+          "macro_f1": 0.7867218217854659
+        },
+        {
+          "target_fraction": 0.35,
+          "routed": 0.1968423019431988,
+          "macro_f1": 0.7874498005425182
+        },
+        {
+          "target_fraction": 0.4,
+          "routed": 0.23191186616074508,
+          "macro_f1": 0.7885285390594837
+        },
+        {
+          "target_fraction": 0.45,
+          "routed": 0.26616218236173395,
+          "macro_f1": 0.7893716988949354
+        },
+        {
+          "target_fraction": 0.5,
+          "routed": 0.2998232149016902,
+          "macro_f1": 0.7900672955421824
+        },
+        {
+          "target_fraction": 0.55,
+          "routed": 0.3546409681499368,
+          "macro_f1": 0.7910278129581211
+        },
+        {
+          "target_fraction": 0.6,
+          "routed": 0.41332499712544557,
+          "macro_f1": 0.7924364029568386
+        },
+        {
+          "target_fraction": 0.65,
+          "routed": 0.4718652983787513,
+          "macro_f1": 0.7934289836328215
+        },
+        {
+          "target_fraction": 0.7,
+          "routed": 0.5356947798091296,
+          "macro_f1": 0.7949030127073877
+        },
+        {
+          "target_fraction": 0.75,
+          "routed": 0.6042169713694377,
+          "macro_f1": 0.7963755457472441
+        },
+        {
+          "target_fraction": 0.8,
+          "routed": 0.6849703920892262,
+          "macro_f1": 0.7975452118764492
+        },
+        {
+          "target_fraction": 0.85,
+          "routed": 0.7415847418650109,
+          "macro_f1": 0.7984771183965967
+        },
+        {
+          "target_fraction": 0.9,
+          "routed": 0.8123778314361274,
+          "macro_f1": 0.799565522555007
+        },
+        {
+          "target_fraction": 0.95,
+          "routed": 0.8123778314361274,
+          "macro_f1": 0.799565522555007
+        },
+        {
+          "target_fraction": 1.0,
+          "routed": 1.0,
+          "macro_f1": 0.8002604702611363
+        }
+      ],
+      "vs_random_at_matched_fraction": [
+        {
+          "target_fraction": 0.05,
+          "routed": 0.03506237783143613,
+          "diff_mean": -0.0004183267102661842,
+          "lo": -0.0012350096352535729,
+          "hi": 0.0004926744563562258,
+          "significant": false
+        },
+        {
+          "target_fraction": 0.1,
+          "routed": 0.06592790617454294,
+          "diff_mean": -0.0008940515015483179,
+          "lo": -0.0019751078570228843,
+          "hi": 0.00022880812872931857,
+          "significant": false
+        },
+        {
+          "target_fraction": 0.2,
+          "routed": 0.11248850178222375,
+          "diff_mean": -0.0014723204317839552,
+          "lo": -0.002907236794639628,
+          "hi": -0.0001931803328305202,
+          "significant": true
+        }
+      ],
+      "vs_dense_heavy": [
+        {
+          "target_fraction": 0.1,
+          "routed": 0.06592790617454294,
+          "diff_mean": -0.015170588220684273,
+          "lo": -0.017974136288223613,
+          "hi": -0.012743463080743634,
+          "significant": true
+        },
+        {
+          "target_fraction": 0.2,
+          "routed": 0.11248850178222375,
+          "diff_mean": -0.015017157611599352,
+          "lo": -0.017573042043697192,
+          "hi": -0.01278297513962346,
+          "significant": true
+        },
+        {
+          "target_fraction": 0.3,
+          "routed": 0.1654377946418305,
+          "diff_mean": -0.013746919764074139,
+          "lo": -0.016067814448718857,
+          "hi": -0.011622462626339125,
+          "significant": true
+        }
+      ]
+    },
+    "benefit_head_valfit": {
+      "chosen_fraction": 0.0,
+      "test_routed": 0.0,
+      "test_macro_f1": 0.784584264248919,
+      "test_curve": [
+        {
+          "target_fraction": 0.0,
+          "routed": 0.0,
+          "macro_f1": 0.784584264248919
+        },
+        {
+          "target_fraction": 0.05,
+          "routed": 0.08668937564677474,
+          "macro_f1": 0.7944294404354136
+        },
+        {
+          "target_fraction": 0.1,
+          "routed": 0.14862883753018283,
+          "macro_f1": 0.7985280036441234
+        },
+        {
+          "target_fraction": 0.15,
+          "routed": 0.19930723237898126,
+          "macro_f1": 0.8005949756427774
+        },
+        {
+          "target_fraction": 0.2,
+          "routed": 0.24885017822237554,
+          "macro_f1": 0.8020304068682943
+        },
+        {
+          "target_fraction": 0.25,
+          "routed": 0.29536765551339544,
+          "macro_f1": 0.8037537363005347
+        },
+        {
+          "target_fraction": 0.3,
+          "routed": 0.33960704840749684,
+          "macro_f1": 0.8041070847555906
+        },
+        {
+          "target_fraction": 0.35,
+          "routed": 0.3874252615844544,
+          "macro_f1": 0.8045271287686152
+        },
+        {
+          "target_fraction": 0.4,
+          "routed": 0.43497039208922617,
+          "macro_f1": 0.8040438254923736
+        },
+        {
+          "target_fraction": 0.45,
+          "routed": 0.4889473381625848,
+          "macro_f1": 0.8039226357246475
+        },
+        {
+          "target_fraction": 0.5,
+          "routed": 0.5443040703690928,
+          "macro_f1": 0.8033100412293894
+        },
+        {
+          "target_fraction": 0.55,
+          "routed": 0.6045691042888353,
+          "macro_f1": 0.8027810674029455
+        },
+        {
+          "target_fraction": 0.6,
+          "routed": 0.6639717718753593,
+          "macro_f1": 0.8024217755086612
+        },
+        {
+          "target_fraction": 0.65,
+          "routed": 0.7268454639530872,
+          "macro_f1": 0.8021069742046677
+        },
+        {
+          "target_fraction": 0.7,
+          "routed": 0.7766830516269978,
+          "macro_f1": 0.8017903752495679
+        },
+        {
+          "target_fraction": 0.75,
+          "routed": 0.8261900655398413,
+          "macro_f1": 0.8015364255653544
+        },
+        {
+          "target_fraction": 0.8,
+          "routed": 0.8651690238013108,
+          "macro_f1": 0.8013897267166125
+        },
+        {
+          "target_fraction": 0.85,
+          "routed": 0.90037512935495,
+          "macro_f1": 0.8010930118752843
+        },
+        {
+          "target_fraction": 0.9,
+          "routed": 0.9344817178337358,
+          "macro_f1": 0.8008902837457134
+        },
+        {
+          "target_fraction": 0.95,
+          "routed": 0.9653256870185122,
+          "macro_f1": 0.8006737662172609
+        },
+        {
+          "target_fraction": 1.0,
+          "routed": 1.0,
+          "macro_f1": 0.8002604702611363
+        }
+      ],
+      "vs_random_at_matched_fraction": [
+        {
+          "target_fraction": 0.05,
+          "routed": 0.08668937564677474,
+          "diff_mean": 0.008577360163096072,
+          "lo": 0.007113494809512161,
+          "hi": 0.010148365655527543,
+          "significant": true
+        },
+        {
+          "target_fraction": 0.1,
+          "routed": 0.14862883753018283,
+          "diff_mean": 0.01124280210602401,
+          "lo": 0.009454651336234673,
+          "hi": 0.013076067104991656,
+          "significant": true
+        },
+        {
+          "target_fraction": 0.2,
+          "routed": 0.24885017822237554,
+          "diff_mean": 0.013569891124113394,
+          "lo": 0.01170925868786194,
+          "hi": 0.015434813318073346,
+          "significant": true
+        }
+      ],
+      "vs_dense_heavy": [
+        {
+          "target_fraction": 0.1,
+          "routed": 0.14862883753018283,
+          "diff_mean": -0.0015365479784562063,
+          "lo": -0.0036317151318403934,
+          "hi": 0.0004811126023017778,
+          "significant": false
+        },
+        {
+          "target_fraction": 0.2,
+          "routed": 0.24885017822237554,
+          "diff_mean": 0.001978228464121726,
+          "lo": 0.00040825338907333477,
+          "hi": 0.0035890195084253337,
+          "significant": true
+        },
+        {
+          "target_fraction": 0.3,
+          "routed": 0.33960704840749684,
+          "diff_mean": 0.0040515312249374364,
+          "lo": 0.0027973945829544377,
+          "hi": 0.0053762457743761986,
+          "significant": true
+        }
+      ]
+    },
+    "random": {
+      "chosen_fraction": 0.0,
+      "test_routed": 0.0,
+      "test_macro_f1": 0.784584264248919,
+      "test_curve": [
+        {
+          "target_fraction": 0.0,
+          "routed": 0.0,
+          "macro_f1": 0.784584264248919
+        },
+        {
+          "target_fraction": 0.05,
+          "routed": 0.04978009658502932,
+          "macro_f1": 0.7852228597133398
+        },
+        {
+          "target_fraction": 0.1,
+          "routed": 0.09896372312291594,
+          "macro_f1": 0.7862934013824819
+        },
+        {
+          "target_fraction": 0.15,
+          "routed": 0.15003018282166264,
+          "macro_f1": 0.7873126070383097
+        },
+        {
+          "target_fraction": 0.2,
+          "routed": 0.20213148212027135,
+          "macro_f1": 0.7884393031677535
+        },
+        {
+          "target_fraction": 0.25,
+          "routed": 0.252773945038519,
+          "macro_f1": 0.7893951910886957
+        },
+        {
+          "target_fraction": 0.3,
+          "routed": 0.3034451535012073,
+          "macro_f1": 0.7898511429067004
+        },
+        {
+          "target_fraction": 0.35,
+          "routed": 0.3531533862251351,
+          "macro_f1": 0.7903778862627377
+        },
+        {
+          "target_fraction": 0.4,
+          "routed": 0.4015896286075658,
+          "macro_f1": 0.7911603731281996
+        },
+        {
+          "target_fraction": 0.45,
+          "routed": 0.4511972519259515,
+          "macro_f1": 0.7917622311476133
+        },
+        {
+          "target_fraction": 0.5,
+          "routed": 0.5031620098884673,
+          "macro_f1": 0.7925062006175866
+        },
+        {
+          "target_fraction": 0.55,
+          "routed": 0.5529564792457169,
+          "macro_f1": 0.7933711939945084
+        },
+        {
+          "target_fraction": 0.6,
+          "routed": 0.6056326894331379,
+          "macro_f1": 0.7943655137885602
+        },
+        {
+          "target_fraction": 0.65,
+          "routed": 0.6555062090375992,
+          "macro_f1": 0.7950235263105357
+        },
+        {
+          "target_fraction": 0.7,
+          "routed": 0.7049988501782224,
+          "macro_f1": 0.7962041017258666
+        },
+        {
+          "target_fraction": 0.75,
+          "routed": 0.7530757732551454,
+          "macro_f1": 0.7968194845052272
+        },
+        {
+          "target_fraction": 0.8,
+          "routed": 0.804372197309417,
+          "macro_f1": 0.7974153747030605
+        },
+        {
+          "target_fraction": 0.85,
+          "routed": 0.8536348740945153,
+          "macro_f1": 0.7982080242729485
+        },
+        {
+          "target_fraction": 0.9,
+          "routed": 0.900425434057721,
+          "macro_f1": 0.7991251781383548
+        },
+        {
+          "target_fraction": 0.95,
+          "routed": 0.9501624123260894,
+          "macro_f1": 0.7994380528694279
+        },
+        {
+          "target_fraction": 1.0,
+          "routed": 1.0,
+          "macro_f1": 0.8002604702611363
+        }
+      ],
+      "vs_random_at_matched_fraction": [],
+      "vs_dense_heavy": []
+    }
+  },
+  "learned_gate_operating_point": {
+    "rate": 0.032302805565137406,
+    "macro_f1": 0.7852865391398972,
+    "random_same_rate_f1": 0.7850940346599983,
+    "diff_vs_random": {
+      "mean": 0.00022145508568897977,
+      "lo": -0.0006182049620583274,
+      "hi": 0.0010626894135083607,
+      "significant": false
+    }
+  }
+}

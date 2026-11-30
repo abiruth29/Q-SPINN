@@ -230,6 +230,8 @@ def main():
     ap.add_argument("--stream_windows", type=int, default=1000)
     ap.add_argument("--cpu_only", action="store_true")
     ap.add_argument("--slow_snn", action="store_true", help="latency with the original per-step SNN loop (A/B)")
+    ap.add_argument("--ab", action="store_true",
+                    help="latency A/B in one process (one data build): original SNN loop, then fast path")
     ap.add_argument("--out", default="")
     a = ap.parse_args()
     out = Path(a.out) if a.out else HERE / f"routing_study_s{a.seed}_{a.price_mode}.json"
@@ -240,15 +242,22 @@ def main():
     feats, labels, regime = T.build_binance_multi_asset_data(log, max_ticks=a.max_ticks, price_mode=a.price_mode)
     (Xtr, ytr, _, dt_tr, Xva, yva, _, dt_va, Xte, yte, _, dt_te) = T.make_windows_binance(feats, labels, regime)
     W = dict(Xva=Xva, yva=yva, dt_va=dt_va, Xte=Xte, yte=yte, dt_te=dt_te)
+    n_rows = int(len(feats))
+    del feats, labels, regime, Xtr, ytr, dt_tr; import gc; gc.collect()   # train split not needed: lower peak RAM
 
     report = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {}
     report["config"] = dict(weights=str(a.weights), price_mode=a.price_mode, max_ticks=a.max_ticks, seed=a.seed,
-                            block=a.block, n_boot=a.n_boot, n_rows=int(len(feats)),
+                            block=a.block, n_boot=a.n_boot, n_rows=n_rows,
                             generated=time.strftime("%Y-%m-%dT%H:%M:%S"))
     if a.phase in ("analysis", "all"):
         report["analysis"] = analysis(a, log, device, W)
         out.write_text(json.dumps(report, indent=2), encoding="utf-8")
-    if a.phase in ("latency", "all"):
+    if a.phase in ("latency", "all") and a.ab:
+        for slow, key in ((True, "latency_snn_loop"), (False, "latency_snn_fast")):
+            a.slow_snn = slow
+            report[key] = latency(a, log, W)
+            out.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    elif a.phase in ("latency", "all"):
         report["latency"] = latency(a, log, W)
         out.write_text(json.dumps(report, indent=2), encoding="utf-8")
     log.info(f"wrote {out}")
