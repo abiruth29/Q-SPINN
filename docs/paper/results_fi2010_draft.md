@@ -55,17 +55,17 @@ even the spiking cheap path alone beats DeepLOB by +0.073 [+0.068, +0.079]. The 
 +0.015 [+0.012, +0.018], and the paired bootstrap finds this gap significant in all five seeds.
 
 **DeepLOB comparability.** Our DeepLOB macro-F1 (0.713) is far below the 83.40% F1 reported by Zhang et al. (2019,
-Table II, Setup 2, k=10). Two things explain most of the gap:
+Table II, Setup 2, k=10). The metric explains most of the gap; window length, the suspected cause, does not:
 
 1. *Metric.* The original table reports recall equal to accuracy for every model row (84.47 / 84.47), which holds only
    under support-weighted averaging. Its F1 is therefore weighted, not macro. On a 71%-majority test set the two
    differ by about 0.09.
-2. *Window length.* Our shared 20-event window leaves only 2 time steps for DeepLOB's LSTM after its six unpadded
-   (4×1) convolutions; the paper uses 100-event windows (82 LSTM steps). With 100-event windows (seed 0, our training
-   settings) DeepLOB reaches macro-F1 0.726, weighted F1 0.817 and accuracy 0.813, against the paper's weighted F1
-   0.834 and accuracy 0.845. [TBD: seeds 0–2 at 100 events from `deeplob_check_seq100_s{0,1,2}.json`.]
+2. *Not window length.* Our shared 20-event window leaves only 2 time steps for DeepLOB's LSTM after its six unpadded
+   (4×1) convolutions; the paper uses 100-event windows (82 LSTM steps). Over 3 seeds at 100 events (our training
+   settings) DeepLOB reaches macro-F1 0.715 [0.700, 0.731], weighted F1 0.808 [0.795, 0.821] and accuracy 0.803
+   [0.788, 0.818]: +0.002 macro-F1 over 20 events. The paper reports weighted F1 0.834 and accuracy 0.845.
 
-Even the 100-event DeepLOB stays about 0.06 macro-F1 below our SNN cheap path and 0.08 below the heavy path. The
+Even the 100-event DeepLOB stays about 0.07 macro-F1 below our SNN cheap path and 0.09 below the heavy path. The
 remaining gap to the paper is in training settings (Adam with lr 0.01 and ε = 1, batch 32, early stopping on validation
 accuracy with patience 20). [TBD: paper-settings run `deeplob_check_paper_s0.json`. Report weighted precision, recall,
 F1 and accuracy against Table II, and state whether the original number is reproduced.] Test days also differ slightly

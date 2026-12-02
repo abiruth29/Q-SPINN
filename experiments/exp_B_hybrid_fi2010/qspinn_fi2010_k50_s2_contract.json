@@ -1,0 +1,9 @@
+{
+  "seq_len": 20,
+  "n_features": 144,
+  "feature_source": "fi2010_authors",
+  "normalisation": "dataset_zscore",
+  "market": "equity",
+  "protocol": "v3.1.1-setup2-commonclock",
+  "cadence": "event_rows"
+}
