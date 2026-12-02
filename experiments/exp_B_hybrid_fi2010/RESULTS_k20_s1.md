@@ -1,0 +1,49 @@
+# Experiment B — Full Q-SPINN Hybrid on FI-2010 (k=20, Seed=1)
+
+**Run date:** 2026-12-02T10:42:15.915591  
+**Device:** NVIDIA GeForce RTX 3060 Laptop GPU  
+**Source code:** [`train.py`](./train.py)
+
+---
+
+## Dataset
+
+| Property | Value |
+|---|---|
+| Source | FI-2010 NoAuction Z-Score, **Setup 2** (`data/reference/fi2010/fi2010_setup2.parquet`; train days 1-7, test days 8-10; windows never cross stock/day segments) |
+| Features | 144 (10 LOB levels × 4 quantities × 1 stock, + 4 derived) |
+| Label | `label_k20` (3-class mid-price direction, 20-tick horizon) |
+| Seed | 1 |
+| Train | Setup 2 days 1-6 |
+| Val | Setup 2 day 7 |
+| Test | Setup 2 days 8, 9, 10 |
+| Normalization | Pre-normalized by FI-2010 authors (Z-score, no leakage) |
+| Regime proxy | realized_vol > μ + 2.0σ (rolling 200-tick window) |
+
+## Ablation Results
+
+| Model | Accuracy | Macro-F1 | Gate Rate | Hermiticity ‖H−H†‖ | $\omega(A_t)$ (latent-flow diagnostic) | $\omega>0$ rate (unvalidated, not a crash probability) |
+|---|---|---|---|---|---|---|
+| LSTM baseline | 0.741 | 0.682 | n/a | nan | n/a | n/a |
+| DeepLOB (re-implemented, same split) | 0.724 | 0.645 | n/a | nan | n/a | n/a |
+| SNN only | 0.779 | 0.714 | 0.000 | 0.00e+00 | 0.0000 | 0.0% |
+| PINN only (always awake) | 0.854 | 0.814 | 1.000 | 0.00e+00 | -0.0115 | 10.3% |
+| Q-SPINN (full hybrid) | 0.784 | 0.721 | 0.063 | 0.00e+00 | -0.0115 | 10.3% |
+| **Majority baseline** | **0.621** | — | — | — | — | — |
+
+## Training Protocol
+
+Three-stage training was used:
+
+1. **Stage A (100 epochs):** SNN gate cheap head only (heavy path frozen)
+2. **Stage B (100 epochs):** Heavy path only + concurrent-regime alignment of ω (SNN frozen)
+3. **Stage C (100 epochs):** Gate head only with sparsity calibration (everything else frozen)
+
+## Notes on interpretation
+
+- `‖H − H†‖` is zero because H is *constructed* Hermitian; it checks the code path, it is not an empirical result.
+- The gate rate is the **global** share of test windows routed to the heavy expert. It is a budget statistic, not a
+  compute saving: measured latency is reported separately by `routing_study.py`.
+- $\omega(A_t)=\lambda_{\max}(S)$ is a latent-flow diagnostic. Whether it forecasts instability is decided only by
+  `early_warning_study.py` against a rolling-volatility baseline.
+- Nothing in this file is a claim about trading performance.

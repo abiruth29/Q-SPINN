@@ -33,6 +33,15 @@ def f1s(pred, y, n=3):
     return float(np.mean(per)), float(np.dot(per, sup / sup.sum()))
 
 
+def weighted_pr(pred, y, n=3):
+    """Support-weighted precision and recall (weighted recall equals accuracy)."""
+    sup = np.array([(y == c).sum() for c in range(n)], float); P, R = [], []
+    for c in range(n):
+        tp = ((pred == c) & (y == c)).sum(); P.append(tp / max((pred == c).sum(), 1)); R.append(tp / max(sup[c], 1))
+    w = sup / sup.sum()
+    return float(np.dot(P, w)), float(np.dot(R, w))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--horizon", type=int, default=10); ap.add_argument("--seq", type=int, default=100)
@@ -40,6 +49,11 @@ def main():
     ap.add_argument("--bs", type=int, default=256); ap.add_argument("--minutes", type=float, default=12)
     ap.add_argument("--max_epochs", type=int, default=100); ap.add_argument("--class_weight", type=int, default=1)
     ap.add_argument("--seed", type=int, default=0); ap.add_argument("--tag", default="")
+    # paper-replication options (defaults keep the original audit behaviour)
+    ap.add_argument("--patience", type=int, default=0, help="stop after N epochs without val improvement (0 = off)")
+    ap.add_argument("--select", default="macro_f1", choices=["macro_f1", "acc"],
+                    help="validation metric for snapshot/early stopping (the paper stops on val accuracy)")
+    ap.add_argument("--clip", type=float, default=1.0, help="grad-norm clip (0 = off; the paper's Keras setup has none)")
     a = ap.parse_args()
     tag = a.tag or f"seq{a.seq}_lr{a.lr:g}_bs{a.bs}_cw{a.class_weight}"
     out = HERE / f"deeplob_check_{tag}.json"
@@ -74,28 +88,38 @@ def main():
         model.eval(); X, st, _ = S[k]
         return torch.cat([model(gather(X, st[i:i + 2048])).argmax(1).cpu() for i in range(0, len(st), 2048)])
 
-    g = torch.Generator().manual_seed(a.seed); t0 = time.time(); best, snap, hist = -1, None, []
+    g = torch.Generator().manual_seed(a.seed); t0 = time.time(); best, snap, hist, best_ep = -1, None, [], 0
     Xtr, sttr, _ = S["train"]; ytr_d = ytr.to(dev)
     for ep in range(a.max_epochs):
         model.train(); perm = torch.randperm(len(sttr), generator=g).to(dev)
         for i in range(0, len(perm), a.bs):
             j = perm[i:i + a.bs]
             loss = ce(model(gather(Xtr, sttr[j])), ytr_d[j])
-            opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step()
-        pv = predict("val"); mf, wf = f1s(pv.numpy(), S["val"][2].numpy())
-        hist.append(dict(epoch=ep + 1, val_macro_f1=mf, val_weighted_f1=wf, minutes=(time.time() - t0) / 60))
-        log.info(f"epoch {ep + 1}: val macro-F1 {mf:.4f} weighted {wf:.4f} ({(time.time() - t0) / 60:.1f} min)")
-        if mf > best:
-            best, snap = mf, {k: v.detach().clone() for k, v in model.state_dict().items()}
+            opt.zero_grad(); loss.backward()
+            if a.clip > 0:
+                nn.utils.clip_grad_norm_(model.parameters(), a.clip)
+            opt.step()
+        pv = predict("val").numpy(); yv = S["val"][2].numpy(); mf, wf = f1s(pv, yv); va = float((pv == yv).mean())
+        hist.append(dict(epoch=ep + 1, val_macro_f1=mf, val_weighted_f1=wf, val_acc=va, minutes=(time.time() - t0) / 60))
+        log.info(f"epoch {ep + 1}: val macro-F1 {mf:.4f} weighted {wf:.4f} acc {va:.4f} ({(time.time() - t0) / 60:.1f} min)")
+        score = va if a.select == "acc" else mf
+        if score > best:
+            best, snap, best_ep = score, {k: v.detach().clone() for k, v in model.state_dict().items()}, ep + 1
+        if a.patience and ep + 1 - best_ep >= a.patience:
+            log.info(f"early stop: no val {a.select} gain for {a.patience} epochs (best epoch {best_ep})")
+            break
         if (time.time() - t0) / 60 > a.minutes:
             break
     model.load_state_dict(snap)
     pt = predict("test").numpy(); yt = S["test"][2].numpy()
-    mf, wf = f1s(pt, yt)
-    rep = dict(config=vars(a), lstm_time_steps=int(tsteps), epochs_run=len(hist), best_val_macro_f1=best,
+    mf, wf = f1s(pt, yt); wp, wr = weighted_pr(pt, yt)
+    rep = dict(config=vars(a), lstm_time_steps=int(tsteps), epochs_run=len(hist), best_epoch=best_ep,
+               best_val_macro_f1=best if a.select == "macro_f1" else None, best_val_score=best,
+               test_weighted_precision=wp, test_weighted_recall=wr,
                test_accuracy=float((pt == yt).mean()), test_macro_f1=mf, test_weighted_f1=wf,
                test_majority_share=float(np.bincount(yt, minlength=3).max() / len(yt)), history=hist)
-    log.info(f"TEST acc {rep['test_accuracy']:.4f} macro-F1 {mf:.4f} weighted-F1 {wf:.4f}")
+    log.info(f"TEST acc {rep['test_accuracy']:.4f} macro-F1 {mf:.4f} weighted-F1 {wf:.4f} "
+             f"weighted P/R {wp:.4f}/{wr:.4f}")
     out.write_text(json.dumps(rep, indent=2), encoding="utf-8")
 
 
