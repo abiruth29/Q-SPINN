@@ -51,9 +51,12 @@ def main():
     ap.add_argument("--seed", type=int, default=0); ap.add_argument("--tag", default="")
     # paper-replication options (defaults keep the original audit behaviour)
     ap.add_argument("--patience", type=int, default=0, help="stop after N epochs without val improvement (0 = off)")
-    ap.add_argument("--select", default="macro_f1", choices=["macro_f1", "acc"],
-                    help="validation metric for snapshot/early stopping (the paper stops on val accuracy)")
+    ap.add_argument("--select", default="macro_f1", choices=["macro_f1", "acc", "loss"],
+                    help="validation metric for snapshot/early stopping (paper: val accuracy; TF notebook: val loss)")
     ap.add_argument("--clip", type=float, default=1.0, help="grad-norm clip (0 = off; the paper's Keras setup has none)")
+    ap.add_argument("--arch", default="pytorch_nb", choices=["pytorch_nb", "paper", "tf_nb"],
+                    help="pytorch_nb: authors' PyTorch notebook (82 LSTM steps, BatchNorm); paper: zero-padded, no BN; "
+                         "tf_nb: authors' TF version2 notebook (paper + always-on channel dropout 0.2)")
     a = ap.parse_args()
     tag = a.tag or f"seq{a.seq}_lr{a.lr:g}_bs{a.bs}_cw{a.class_weight}"
     out = HERE / f"deeplob_check_{tag}.json"
@@ -70,7 +73,7 @@ def main():
     ar = torch.arange(a.seq, device=dev)
     gather = lambda X, st: X[st[:, None] + ar[None]]           # [B, T, 40]
 
-    model = DeepLOB().to(dev)
+    model = DeepLOB(arch=a.arch).to(dev)
     log.metric("params", count_params(model))
     with torch.no_grad():
         tsteps = model.conv3(model.conv2(model.conv1(torch.zeros(1, 1, a.seq, 40, device=dev)))).shape[2]
@@ -84,9 +87,12 @@ def main():
     ce = nn.CrossEntropyLoss(weight=w)
 
     @torch.no_grad()
-    def predict(k):
+    def logits(k):
         model.eval(); X, st, _ = S[k]
-        return torch.cat([model(gather(X, st[i:i + 2048])).argmax(1).cpu() for i in range(0, len(st), 2048)])
+        return torch.cat([model(gather(X, st[i:i + 2048])).cpu() for i in range(0, len(st), 2048)])
+
+    def predict(k):
+        return logits(k).argmax(1)
 
     g = torch.Generator().manual_seed(a.seed); t0 = time.time(); best, snap, hist, best_ep = -1, None, [], 0
     Xtr, sttr, _ = S["train"]; ytr_d = ytr.to(dev)
@@ -99,10 +105,13 @@ def main():
             if a.clip > 0:
                 nn.utils.clip_grad_norm_(model.parameters(), a.clip)
             opt.step()
-        pv = predict("val").numpy(); yv = S["val"][2].numpy(); mf, wf = f1s(pv, yv); va = float((pv == yv).mean())
-        hist.append(dict(epoch=ep + 1, val_macro_f1=mf, val_weighted_f1=wf, val_acc=va, minutes=(time.time() - t0) / 60))
-        log.info(f"epoch {ep + 1}: val macro-F1 {mf:.4f} weighted {wf:.4f} acc {va:.4f} ({(time.time() - t0) / 60:.1f} min)")
-        score = va if a.select == "acc" else mf
+        lv = logits("val"); vl = float(nn.functional.cross_entropy(lv, S["val"][2]))
+        pv = lv.argmax(1).numpy(); yv = S["val"][2].numpy(); mf, wf = f1s(pv, yv); va = float((pv == yv).mean())
+        hist.append(dict(epoch=ep + 1, val_macro_f1=mf, val_weighted_f1=wf, val_acc=va, val_loss=vl,
+                         minutes=(time.time() - t0) / 60))
+        log.info(f"epoch {ep + 1}: val loss {vl:.4f} macro-F1 {mf:.4f} weighted {wf:.4f} acc {va:.4f} "
+                 f"({(time.time() - t0) / 60:.1f} min)")
+        score = {"acc": va, "macro_f1": mf, "loss": -vl}[a.select]
         if score > best:
             best, snap, best_ep = score, {k: v.detach().clone() for k, v in model.state_dict().items()}, ep + 1
         if a.patience and ep + 1 - best_ep >= a.patience:

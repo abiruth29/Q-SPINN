@@ -1,7 +1,9 @@
 # Results: FI-2010 (draft v0.2, 2026-12-02)
 
 > Draft for the paper's FI-2010 results section. k = 10, 20 and 50 numbers are final (5 seeds each, v3.1 protocol).
-> The paper-settings DeepLOB result is a placeholder marked **[TBD: …]**, filled when `deeplob_paper_s0` finishes.
+> DeepLOB replication: 3 seeds with the authors' TF-notebook recipe under our protocol (`deeplob_check_tfnb_s*.json`)
+> and one seed of an exact-protocol port of that notebook (`deeplob_exact_tfnb_s0.json`). Remaining **[TBD]**: one
+> cross-reference to the crypto section and the confidence hybrid's accuracy in Table 5.1.
 > Sources: `experiments/exp_B_hybrid_fi2010/SEEDS_k{10,20,50}.{md,json}`, `seed_study_k*_s*.json`,
 > `RESULTS_k*_s*.md`, `op_counts_k10_s0.json`, `deeplob_check_*.json`. Figures: `scripts/make_fi2010_figures.py`.
 
@@ -55,21 +57,57 @@ even the spiking cheap path alone beats DeepLOB by +0.073 [+0.068, +0.079]. The 
 +0.015 [+0.012, +0.018], and the paired bootstrap finds this gap significant in all five seeds.
 
 **DeepLOB comparability.** Our DeepLOB macro-F1 (0.713) is far below the 83.40% F1 reported by Zhang et al. (2019,
-Table II, Setup 2, k=10). The metric explains most of the gap; window length, the suspected cause, does not:
+Table II, Setup 2, k=10). The metric explains most of the gap, training settings most of the rest; window length, the
+suspected cause, does not:
 
 1. *Metric.* The original table reports recall equal to accuracy for every model row (84.47 / 84.47), which holds only
    under support-weighted averaging. Its F1 is therefore weighted, not macro. On a 71%-majority test set the two
    differ by about 0.09.
 2. *Not window length.* Our shared 20-event window leaves only 2 time steps for DeepLOB's LSTM after its six unpadded
-   (4×1) convolutions; the paper uses 100-event windows (82 LSTM steps). Over 3 seeds at 100 events (our training
+   (4×1) convolutions; the paper uses 100-event windows (82 LSTM steps in our unpadded build). Over 3 seeds at 100 events (our training
    settings) DeepLOB reaches macro-F1 0.715 [0.700, 0.731], weighted F1 0.808 [0.795, 0.821] and accuracy 0.803
    [0.788, 0.818]: +0.002 macro-F1 over 20 events. The paper reports weighted F1 0.834 and accuracy 0.845.
 
-Even the 100-event DeepLOB stays about 0.07 macro-F1 below our SNN cheap path and 0.09 below the heavy path. The
-remaining gap to the paper is in training settings (Adam with lr 0.01 and ε = 1, batch 32, early stopping on validation
-accuracy with patience 20). [TBD: paper-settings run `deeplob_check_paper_s0.json`. Report weighted precision, recall,
-F1 and accuracy against Table II, and state whether the original number is reproduced.] Test days also differ slightly
-because of our segment purge, so the accuracy comparison is indicative only.
+3. *Training settings close most of the rest.* With the paper's settings (Adam with lr 0.01 and ε = 1, batch 32, no
+   gradient clipping or class weights, early stopping on validation accuracy with patience 20; 100-event windows),
+   one seed reaches accuracy 0.829, weighted F1 0.819 and weighted precision 0.820 (stopped at epoch 36, best epoch
+   16). Against the same seed under our settings that is +0.033 accuracy and +0.016 weighted F1; macro-F1 does not
+   move (0.712). Table II reports 0.845, 0.834 and 0.840, so we come within 0.015–0.020 of the published numbers.
+
+**Table 5.1b.** DeepLOB at k = 10, 100-event windows, FI-2010 test set.
+
+| | Macro-F1 | Weighted F1 | Accuracy (= weighted recall) | Weighted precision |
+|---|---|---|---|---|
+| Our training settings, 3 seeds | 0.715 [0.700, 0.731] | 0.808 [0.795, 0.821] | 0.803 [0.788, 0.818] | 0.816 |
+| Paper's training settings, seed 0 | 0.712 | 0.819 | 0.829 | 0.820 |
+| Paper's text architecture and settings, seed 0 (seed 1 stopped after 8 identical epochs) | 0.276 (majority class only) | 0.587 | 0.708 | 0.501 |
+| Authors' TF-notebook recipe, our protocol, 3 seeds | 0.722 [0.712, 0.733] | 0.823 [0.817, 0.829] | 0.833 [0.827, 0.840] | 0.825 [0.816, 0.834] |
+| Zhang et al. (2019), Table II, Setup 2 | – | 0.834 | 0.845 | 0.840 |
+
+4. *Architecture and recipe.* The build above follows the authors' PyTorch notebook: unpadded (4×1) convolutions
+   (82 LSTM steps) and BatchNorm after every layer, neither of which the paper describes. Built as the paper's text
+   describes it (zero-padded convolutions, 100 LSTM steps, no BatchNorm) and trained with the paper's settings, the
+   network collapsed to predicting the majority class from the first epoch in both seeds we ran (validation accuracy
+   fixed at 0.631), so the published settings do not train the published architecture for us. The authors' TF notebook
+   uses the padded, BatchNorm-free network with channel dropout 0.2 before the LSTM (kept on at inference), Adam at
+   lr 1e-4, batch 128, and keeps the weights with the lowest validation loss. Ported to PyTorch and run under our
+   protocol (z-score data, day 7 validation, k = 10, early stop after 20 epochs without a validation-loss gain), it
+   reaches accuracy 0.833, weighted F1 0.823 and weighted precision 0.825 over 3 seeds (best epochs 52–77).
+
+We treat this as a replication within about 1–1.5 points of Table II on every metric the paper reports (accuracy
+−0.012, weighted F1 −0.011, weighted precision −0.015), now over 3 seeds. The split does not explain the remainder
+(the authors' code also validates on the last 20% of days 1–7, close to our day 7); data normalisation (the notebook
+uses decimal-precision data, we use z-score) and our segment purge may. To check the implementation itself, we also ported the TF notebook's
+full protocol (its decimal-precision data files, 80/20 split of the training file, windows across stock/day
+boundaries, its label row, Keras initialisation and optimiser, 200 epochs, best-validation-loss weights). It produces
+the notebook's exact window counts (203,701 / 50,851 / 139,488) and, on one seed, test accuracy 0.753, macro-F1 0.753
+and weighted F1 0.754 (best epoch 26), against 0.736, 0.737 and 0.737 in the notebook's saved output. Our DeepLOB
+code therefore reproduces the authors' own code, and the remaining gap to Table II comes from protocol and recipe
+differences, not from the implementation. The comparison does
+not change our conclusions: the macro-F1 used throughout this section is unaffected by the training settings, DeepLOB
+stays about 0.07 macro-F1 below our SNN cheap path and 0.09 below the heavy path, and both our paths' accuracies
+(0.857 and 0.866) exceed even the published DeepLOB accuracy. Test windows differ slightly from the original because
+of our segment purge, so the accuracy comparison with Table II is indicative only.
 
 ## 5.3 Does routing help? (k=10)
 
@@ -203,7 +241,12 @@ All claims are on FI-2010 Setup 2, 5 seeds per horizon, macro-F1.
 6. Under event-driven cost assumptions the confidence hybrid uses about 1/5 of the heavy path's energy (k = 10 op
    counts); under dense execution the saving is small.
 
-Not yet supported: the DeepLOB replication under the paper's training settings (run in progress), op counts at k = 20
+7. Our DeepLOB reimplementation, trained with the authors' own TF-notebook recipe, comes within 0.011–0.015 of the
+   published accuracy, weighted F1 and weighted precision (3 seeds), and an exact-protocol port of the authors'
+   notebook matches its saved test result (accuracy 0.753 vs 0.736, one seed), so the baseline is sound. The paper's stated
+   lr 0.01 with its stated architecture does not train (2 of 2 seeds collapse).
+
+Not yet supported: op counts at k = 20
 and k = 50, and any crypto-market claim beyond the robustness section (the mean-price label artefact removed about 70%
 of the crypto advantage).
 

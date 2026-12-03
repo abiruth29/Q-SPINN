@@ -14,24 +14,36 @@ import torch.nn as nn
 
 
 class DeepLOB(nn.Module):
-    def __init__(self, n_classes=3):
+    """arch="pytorch_nb" (default): the authors' PyTorch notebook - unpadded (4,1) convs (100 -> 82 LSTM steps) and
+    BatchNorm after every layer. arch="paper": the paper's text (Zhang et al. 2019, Sec. IV-B) - every conv zero-padded
+    so the time axis stays 100, no BatchNorm. arch="tf_nb": the authors' TF version2 notebook - as "paper", plus
+    Dropout(0.2, noise_shape=(None, 1, 192), training=True) between the inception concat and the LSTM, i.e. one
+    channel mask per sample shared across time and active at inference too. All use 32 conv / 64 inception filters,
+    as both official notebooks do (the paper's figures say 16 / 32)."""
+
+    def __init__(self, n_classes=3, arch="pytorch_nb"):
         super().__init__()
-        lr = lambda: nn.LeakyReLU(0.01)
-        self.conv1 = nn.Sequential(nn.Conv2d(1, 32, (1, 2), (1, 2)), lr(), nn.BatchNorm2d(32),
-                                   nn.Conv2d(32, 32, (4, 1)), lr(), nn.BatchNorm2d(32),
-                                   nn.Conv2d(32, 32, (4, 1)), lr(), nn.BatchNorm2d(32))
-        self.conv2 = nn.Sequential(nn.Conv2d(32, 32, (1, 2), (1, 2)), lr(), nn.BatchNorm2d(32),
-                                   nn.Conv2d(32, 32, (4, 1)), lr(), nn.BatchNorm2d(32),
-                                   nn.Conv2d(32, 32, (4, 1)), lr(), nn.BatchNorm2d(32))
-        self.conv3 = nn.Sequential(nn.Conv2d(32, 32, (1, 10)), lr(), nn.BatchNorm2d(32),
-                                   nn.Conv2d(32, 32, (4, 1)), lr(), nn.BatchNorm2d(32),
-                                   nn.Conv2d(32, 32, (4, 1)), lr(), nn.BatchNorm2d(32))
-        self.inc1 = nn.Sequential(nn.Conv2d(32, 64, (1, 1), padding="same"), lr(), nn.BatchNorm2d(64),
-                                  nn.Conv2d(64, 64, (3, 1), padding="same"), lr(), nn.BatchNorm2d(64))
-        self.inc2 = nn.Sequential(nn.Conv2d(32, 64, (1, 1), padding="same"), lr(), nn.BatchNorm2d(64),
-                                  nn.Conv2d(64, 64, (5, 1), padding="same"), lr(), nn.BatchNorm2d(64))
+        assert arch in ("pytorch_nb", "paper", "tf_nb"), arch
+        paper = arch in ("paper", "tf_nb")
+        self.drop_p = 0.2 if arch == "tf_nb" else 0.0      # TF notebook: training=True, so also on at eval
+        pad = "same" if paper else 0                       # time padding of the (4,1) convs
+
+        def act(c):                                        # LeakyReLU(0.01), + BatchNorm in the notebook variant
+            return [nn.LeakyReLU(0.01)] + ([] if paper else [nn.BatchNorm2d(c)])
+
+        def block(first):
+            return nn.Sequential(first, *act(32), nn.Conv2d(32, 32, (4, 1), padding=pad), *act(32),
+                                 nn.Conv2d(32, 32, (4, 1), padding=pad), *act(32))
+
+        self.conv1 = block(nn.Conv2d(1, 32, (1, 2), (1, 2)))
+        self.conv2 = block(nn.Conv2d(32, 32, (1, 2), (1, 2)))
+        self.conv3 = block(nn.Conv2d(32, 32, (1, 10)))
+        self.inc1 = nn.Sequential(nn.Conv2d(32, 64, (1, 1), padding="same"), *act(64),
+                                  nn.Conv2d(64, 64, (3, 1), padding="same"), *act(64))
+        self.inc2 = nn.Sequential(nn.Conv2d(32, 64, (1, 1), padding="same"), *act(64),
+                                  nn.Conv2d(64, 64, (5, 1), padding="same"), *act(64))
         self.inc3 = nn.Sequential(nn.MaxPool2d((3, 1), 1, padding=(1, 0)), nn.Conv2d(32, 64, (1, 1), padding="same"),
-                                  lr(), nn.BatchNorm2d(64))
+                                  *act(64))
         self.lstm = nn.LSTM(192, 64, batch_first=True)
         self.fc = nn.Linear(64, n_classes)
 
@@ -39,7 +51,10 @@ class DeepLOB(nn.Module):
         x = x[:, :, :40].unsqueeze(1)
         x = self.conv3(self.conv2(self.conv1(x)))
         x = torch.cat([self.inc1(x), self.inc2(x), self.inc3(x)], dim=1)   # [B,192,T',1]
-        x = x.squeeze(-1).permute(0, 2, 1)
+        x = x.squeeze(-1).permute(0, 2, 1)                 # [B, T', 192]
+        if self.drop_p:                                    # channel mask shared over time, always on (as in Keras nb)
+            keep = (torch.rand(x.shape[0], 1, x.shape[2], device=x.device) >= self.drop_p).to(x.dtype)
+            x = x * keep / (1 - self.drop_p)
         return self.fc(self.lstm(x)[0][:, -1])
 
 
