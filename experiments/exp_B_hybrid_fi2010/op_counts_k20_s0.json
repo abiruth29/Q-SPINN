@@ -1,0 +1,52 @@
+{
+  "exp": "B",
+  "seq_len": 20,
+  "n_features": 144,
+  "generator_dim": 8,
+  "cheap": {
+    "dense_flops_counted": 906752,
+    "dense_macs": 455680,
+    "dense_energy_J": 2.096128e-06,
+    "spike_rates": {
+      "encoder_input": 0.06250891419586485,
+      "lif1": 0.11388971353364151,
+      "lif2": 0.17154110422759733
+    },
+    "synops": 33251.421915484825,
+    "leak_macs": 2560,
+    "event_energy_J": 4.170227972393634e-08
+  },
+  "heavy": {
+    "dense_flops_counted_excl_matrix_exp": 1625344,
+    "matrix_exp_macs_est": 24576,
+    "macs_total": 837248.0,
+    "energy_J": 3.8513408e-06
+  },
+  "cost_model": {
+    "E_MAC_J": 4.6e-12,
+    "E_AC_J": 9e-13,
+    "source": "Horowitz ISSCC 2014, 45 nm fp32 (assumed)"
+  },
+  "hybrid": {
+    "0.025": {
+      "energy_J": 1.3798579972393634e-07,
+      "ratio_to_dense_heavy": 0.035827990014266294
+    },
+    "0.05": {
+      "energy_J": 2.3426931972393633e-07,
+      "ratio_to_dense_heavy": 0.060827990014266295
+    },
+    "0.1": {
+      "energy_J": 4.2683635972393635e-07,
+      "ratio_to_dense_heavy": 0.1108279900142663
+    },
+    "0.2": {
+      "energy_J": 8.119704397239363e-07,
+      "ratio_to_dense_heavy": 0.2108279900142663
+    }
+  },
+  "ratios": {
+    "heavy_over_cheap_dense_macs": 1.8373595505617977,
+    "heavy_energy_over_cheap_energy": 92.3532436474786
+  }
+}

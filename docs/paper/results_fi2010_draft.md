@@ -1,9 +1,11 @@
-# Results: FI-2010 (draft v0.2, 2026-12-02)
+# Results: FI-2010 (draft v0.3, 2026-12-03)
 
 > Draft for the paper's FI-2010 results section. k = 10, 20 and 50 numbers are final (5 seeds each, v3.1 protocol).
 > DeepLOB replication: 3 seeds with the authors' TF-notebook recipe under our protocol (`deeplob_check_tfnb_s*.json`)
-> and one seed of an exact-protocol port of that notebook (`deeplob_exact_tfnb_s0.json`). Remaining **[TBD]**: one
-> cross-reference to the crypto section and the confidence hybrid's accuracy in Table 5.1.
+> and one seed of an exact-protocol port of that notebook (`deeplob_exact_tfnb_s0.json`). Accuracies of the hybrid:
+> `HYBRID_ACC.json`; op counts at every horizon and seed: `op_counts_k*_s*.json`, `OP_COUNTS_SUMMARY.json`.
+> DeepLOB with the TF-notebook recipe at k = 20 and k = 50: `deeplob_check_tfnb_k{20,50}_s*.json` (3 seeds each). No
+> placeholders remain.
 > Sources: `experiments/exp_B_hybrid_fi2010/SEEDS_k{10,20,50}.{md,json}`, `seed_study_k*_s*.json`,
 > `RESULTS_k*_s*.md`, `op_counts_k10_s0.json`, `deeplob_check_*.json`. Figures: `scripts/make_fi2010_figures.py`.
 
@@ -48,9 +50,9 @@ routing at the same realised fraction, and against the always-on heavy path. Rou
 | LSTM | 0.730 [0.725, 0.735] | 0.816 |
 | DeepLOB (20-event windows, our training) | 0.713 [0.708, 0.719] | 0.801 |
 | SNN cheap path alone | 0.787 [0.784, 0.790] | 0.857 |
-| Heavy path alone (always on) | **0.802** [0.800, 0.803] | **0.866** |
+| Heavy path alone (always on) | **0.802** [0.800, 0.803] | 0.866 |
 | Hybrid, learned gate (2.7% routed) | 0.787 [0.784, 0.790] | 0.858 |
-| Hybrid, confidence cascade (18.1% routed) | **0.806** [0.805, 0.807] | [TBD: add accuracy to seed study] |
+| Hybrid, confidence cascade (18.1% routed) | **0.806** [0.805, 0.807] | **0.870** [0.868, 0.871] |
 
 Both of our paths beat both baselines by a wide margin: the heavy path beats the LSTM by +0.072 [+0.066, +0.078], and
 even the spiking cheap path alone beats DeepLOB by +0.073 [+0.068, +0.079]. The heavy path beats the cheap path by
@@ -99,13 +101,13 @@ We treat this as a replication within about 1–1.5 points of Table II on every 
 (the authors' code also validates on the last 20% of days 1–7, close to our day 7); data normalisation (the notebook
 uses decimal-precision data, we use z-score) and our segment purge may. To check the implementation itself, we also ported the TF notebook's
 full protocol (its decimal-precision data files, 80/20 split of the training file, windows across stock/day
-boundaries, its label row, Keras initialisation and optimiser, 200 epochs, best-validation-loss weights). It produces
+boundaries, its label row (the fifth, i.e. the 100-event horizon, which this section does not otherwise report), Keras initialisation and optimiser, 200 epochs, best-validation-loss weights). It produces
 the notebook's exact window counts (203,701 / 50,851 / 139,488) and, on one seed, test accuracy 0.753, macro-F1 0.753
 and weighted F1 0.754 (best epoch 26), against 0.736, 0.737 and 0.737 in the notebook's saved output. Our DeepLOB
-code therefore reproduces the authors' own code, and the remaining gap to Table II comes from protocol and recipe
+code therefore reproduces the authors' own code (a check of the implementation, not of any horizon in our tables), and the remaining gap to Table II comes from protocol and recipe
 differences, not from the implementation. The comparison does
 not change our conclusions: the macro-F1 used throughout this section is unaffected by the training settings, DeepLOB
-stays about 0.07 macro-F1 below our SNN cheap path and 0.09 below the heavy path, and both our paths' accuracies
+stays 0.065–0.07 macro-F1 below our SNN cheap path and 0.08–0.09 below the heavy path, and both our paths' accuracies
 (0.857 and 0.866) exceed even the published DeepLOB accuracy. Test windows differ slightly from the original because
 of our segment purge, so the accuracy comparison with Table II is indicative only.
 
@@ -159,8 +161,23 @@ or CPU the saving from skipping it is modest. Under event-driven (neuromorphic) 
 spikes (6–18% firing rates) make it 94× cheaper than the heavy path, and the confidence hybrid at an 18–20% routed
 share uses about a fifth of the always-on heavy path's energy while being more accurate. These are operation-count
 estimates under stated hardware assumptions, not measurements on neuromorphic hardware. Wall-clock latency was measured
-on the crypto experiment (Section [TBD]); there, on the CPU, the fast-path hybrid ran 2.5–3× faster than the heavy
+on the crypto-market experiment, reported separately; there, on the CPU, the fast-path hybrid ran 2.5–3× faster than the heavy
 path, while on the GPU the cost of selecting the routed windows cancelled the saving.
+
+**Table 5.3b.** Event-driven energy across horizons: mean over 5 seeds, each seed's own test spike rates, and the
+confidence hybrid at its realised routed share (95% interval across seeds).
+
+| | k = 10 | k = 20 | k = 50 |
+|---|---|---|---|
+| SNN spike rates (input / layer 1 / layer 2) | 0.063 / 0.108 / 0.190 | 0.063 / 0.121 / 0.179 | 0.062 / 0.156 / 0.242 |
+| SNN energy per window, event-driven | 41 nJ | 42 nJ | 45 nJ |
+| Hybrid ÷ always-on heavy, 10% target | 0.101 [0.096, 0.106] | 0.110 [0.108, 0.112] | 0.098 [0.094, 0.102] |
+| Hybrid ÷ always-on heavy, 20% target | 0.192 [0.183, 0.200] | 0.208 [0.204, 0.212] | 0.192 [0.184, 0.199] |
+| Hybrid ÷ always-on heavy, 30% target | 0.287 [0.276, 0.299] | 0.308 [0.305, 0.311] | 0.291 [0.283, 0.298] |
+
+The heavy path costs 3.85 µJ per window at every horizon (its operation count does not depend on the data). Spike
+rates rise slightly with the horizon, but the SNN stays at about 1% of the heavy path's energy, so the hybrid's cost is
+set almost entirely by the routed share: about 0.19–0.21 of the heavy path at a 20% target, at every horizon.
 
 ## 5.5 Robustness across horizons
 
@@ -171,6 +188,7 @@ path, while on the GPU the cost of selecting the routed windows cancelled the sa
 |---|---|---|---|
 | LSTM | 0.730 [0.725, 0.735] | 0.678 [0.670, 0.686] | 0.709 [0.699, 0.720] |
 | DeepLOB (20-event windows) | 0.713 [0.708, 0.719] | 0.637 [0.629, 0.645] | 0.762 [0.756, 0.768] |
+| DeepLOB (100-event windows, authors' TF recipe, 3 seeds) | 0.722 [0.712, 0.732] | 0.645 [0.642, 0.648] | 0.757 [0.751, 0.764] |
 | SNN cheap path alone | 0.787 [0.784, 0.790] | 0.714 [0.711, 0.717] | **0.833** [0.831, 0.834] |
 | Heavy path alone (always on) | 0.802 [0.800, 0.803] | **0.804** [0.795, 0.814] | 0.823 [0.820, 0.826] |
 | Heavy − SNN | +0.015 [+0.012, +0.018] | +0.091 [+0.082, +0.100] | −0.010 [−0.013, −0.007] |
@@ -180,6 +198,18 @@ path, while on the GPU the cost of selecting the routed windows cancelled the sa
 | Learned gate − random, 20% | +0.000; sig. 0/5 | +0.003 [+0.002, +0.004]; sig. +5/5 | −0.004 [−0.004, −0.003]; sig. −5/5 |
 | Learned gate − random, own operating point | +0.000 (2.7%); sig. 0/5 | +0.000 (4.4%); sig. 0/5 | −0.001 (2.7%); sig. −5/5 |
 | Oracle at 15% | 0.868 [0.863, 0.872] | 0.868 [0.861, 0.875] | 0.897 [0.894, 0.900] |
+
+**Table 5.4b.** Test accuracy for the same predictors (mean over 5 seeds, 95% interval across seeds).
+
+| | k = 10 | k = 20 | k = 50 |
+|---|---|---|---|
+| DeepLOB (100-event windows, authors' TF recipe, 3 seeds) | 0.833 [0.826, 0.840] | 0.745 [0.736, 0.754] | 0.777 [0.768, 0.786] |
+| SNN cheap path alone | 0.857 [0.854, 0.861] | 0.778 [0.776, 0.781] | 0.846 [0.844, 0.848] |
+| Heavy path alone (always on) | 0.866 [0.864, 0.868] | **0.847** [0.840, 0.855] | 0.841 [0.838, 0.843] |
+| Confidence hybrid, 20% target | **0.870** [0.868, 0.871] | 0.818 [0.814, 0.823] | **0.856** [0.854, 0.858] |
+
+Accuracy tells the same story as macro-F1: the hybrid is the most accurate predictor at k = 10 and k = 50 and sits
+between its two experts at k = 20.
 
 ![Routing curves](figures/fig_routing_curves.png)
 
@@ -222,15 +252,21 @@ comparable with the cascade's. Compared at equal realised share (Figure 5.1), SN
 at k = 10 and k = 20, and at k = 50 up to about 35% routed. The conclusion of Section 5.3 therefore holds across
 horizons: the SNN's own confidence is the best routing signal we found.
 
-**Baselines.** Both of our paths beat both reimplemented baselines at every horizon. DeepLOB is closest at k = 50
-(0.762, still 0.071 [0.066, 0.075] below the SNN) and furthest at k = 20 (0.637).
+**Baselines.** Both of our paths beat both reimplemented baselines at every horizon, including DeepLOB with
+100-event windows and the authors' own TF-notebook recipe (3 seeds per horizon), which sees five times the history
+our paths do. That DeepLOB is within 0.01 macro-F1 of the 20-event build at every horizon (0.722, 0.645, 0.757 against
+0.713, 0.637, 0.762), so the baseline's ranking does not depend on how it is trained. The SNN cheap path alone leads
+it by 0.065 at k = 10, 0.069 at k = 20 and 0.076 at k = 50; the better of our two paths leads by 0.080, 0.159 and
+0.076. On accuracy (Table 5.4b) the gap is similar: 0.833, 0.745 and 0.777 for DeepLOB against 0.866, 0.847 and
+0.846 for our better path.
 
 ## 5.6 Summary of claims supported so far
 
 All claims are on FI-2010 Setup 2, 5 seeds per horizon, macro-F1.
 
 1. Both paths outperform reimplemented LSTM and DeepLOB baselines at k = 10, 20 and 50, by at least 0.07 macro-F1
-   for the better of the two paths.
+   for the better of the two paths. This includes DeepLOB with 100-event windows and the authors' TF-notebook recipe
+   (3 seeds per horizon), which the SNN cheap path alone beats by 0.065–0.076.
 2. Routing by the spiking network's own confidence beats random routing at every horizon, target fraction and seed.
 3. The confidence hybrid beats the always-on heavy path at k = 10 (+0.0045 at 18% routed) and k = 50 (+0.020 at 18%),
    significant in 5 of 5 seeds. At k = 20 it does not: it stays 0.040 below at 20% routed, a compute–accuracy
@@ -238,16 +274,16 @@ All claims are on FI-2010 Setup 2, 5 seeds per horizon, macro-F1.
 4. At k = 50 the SNN cheap path alone beats the heavy path (+0.010, 5 of 5 seeds).
 5. The end-to-end learned gate does not learn to route: level with random at k = 10, marginal at k = 20, below random
    at k = 50. We report it as a negative result.
-6. Under event-driven cost assumptions the confidence hybrid uses about 1/5 of the heavy path's energy (k = 10 op
-   counts); under dense execution the saving is small.
+6. Under event-driven cost assumptions the confidence hybrid at a 20% target uses 0.19–0.21 of the heavy path's
+   energy at every horizon (op counts for all 15 seeds); under dense execution the saving is small.
 
 7. Our DeepLOB reimplementation, trained with the authors' own TF-notebook recipe, comes within 0.011–0.015 of the
    published accuracy, weighted F1 and weighted precision (3 seeds), and an exact-protocol port of the authors'
-   notebook matches its saved test result (accuracy 0.753 vs 0.736, one seed), so the baseline is sound. The paper's stated
+   notebook matches its saved test result (accuracy 0.753 vs 0.736, one seed, at the notebook's 100-event horizon), so
+   the baseline is sound. The paper's stated
    lr 0.01 with its stated architecture does not train (2 of 2 seeds collapse).
 
-Not yet supported: op counts at k = 20
-and k = 50, and any crypto-market claim beyond the robustness section (the mean-price label artefact removed about 70%
+Not yet supported: any crypto-market claim beyond the robustness section (the mean-price label artefact removed about 70%
 of the crypto advantage).
 
 ## 5.7 Limitations
