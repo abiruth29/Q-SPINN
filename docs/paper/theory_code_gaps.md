@@ -23,7 +23,7 @@ what needs updating; it has not been edited. Places to change:
 - Sec. 9.1: the forced zero eigenvalue holds only for a purely imaginary `H` of odd dimension.
 - Secs. 11, 32 and 33 (item 3): these say the local form adds no new dynamics and that complex structure comes only from the
   cross-asset graph. With a real part, the local dynamics are complex even for one asset.
-- Eqs. 14.2, 27.1, 31.4 and 36.1, and the checklist in Sec. 34.3: replace `iK` by a general Hermitian block.
+- Eqs. 14.2, 27.1 and 36.1, Sec. 31.4 and the checklist in Sec. 34.3: replace `iK` by a general Hermitian block.
 
 A2–A6 are still open.
 

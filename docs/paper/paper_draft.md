@@ -230,8 +230,8 @@ Both parts are multiplied by a learned scale and rescaled so that $\|S\|_F \le 1
 $H$ rotates the state and preserves its norm. The real symmetric part $S$ changes the norm and so represents local growth
 or decay. The two are learned independently. $H$ is a general complex
 Hermitian matrix: its real part is symmetric, its imaginary part is skew-symmetric, and both are learned. With a zero real
-part, $-iH$ would be a real rotation generator and the dynamics would be real-valued; the learned real part makes them
-genuinely complex. This is a modelling choice, not a claim about the physics of markets.
+part, the propagator would be a real matrix that acts on the real and imaginary parts of $\psi$ separately; the learned real part
+couples them. This is a modelling choice, not a claim about the physics of markets.
 
 **Propagation and readout.** The state is advanced one step beyond the window with $U = \exp(A)$. Three vectors are
 normalised to unit length: the last state $\psi_T$, the window mean of $\psi_t$ and the forecast $U\psi_T$. For each, we
