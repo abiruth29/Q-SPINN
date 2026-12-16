@@ -43,10 +43,11 @@ def at(curve, f):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--horizon", type=int, default=10); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("--horizon", type=int, default=10)
+    ap.add_argument("--dir", default=str(HERE)); a = ap.parse_args(); RUN = Path(a.dir)
     H = a.horizon; per = {}
     for s in range(10):
-        r = HERE / f"RESULTS_k{H}_s{s}.md"; j = HERE / f"seed_study_k{H}_s{s}.json"
+        r = RUN / f"RESULTS_k{H}_s{s}.md"; j = RUN / f"seed_study_k{H}_s{s}.json"
         res = parse_results(r) if r.exists() else None
         st = json.loads(j.read_text(encoding="utf-8")) if j.exists() else None
         if res or st:
@@ -99,7 +100,7 @@ def main():
             sig[s] = {r: [bool(x["significant"]) and x["diff_mean"] > 0 for x in v["vs_random_at_matched_fraction"]]
                       for r, v in st["routers"].items() if r != "random"}
     out = dict(horizon=H, seeds=seeds, metrics=metrics, within_seed_positive_and_significant_vs_random=sig)
-    (HERE / f"SEEDS_k{H}.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
+    (RUN / f"SEEDS_k{H}.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
 
     fmt = lambda x: "—" if x is None else f"{x:+.4f}" if abs(x) < 0.1 else f"{x:.4f}"
     lines = [f"# FI-2010 Setup 2, k={H}: across-seed summary", "",
@@ -109,8 +110,8 @@ def main():
         ci = "—" if m["lo"] is None else f"[{fmt(m['lo'])}, {fmt(m['hi'])}]"
         lines.append(f"| {k} | {m['n']} | {fmt(m['mean'])} | {'—' if m['std'] is None else f'{m['std']:.4f}'} | {ci} | "
                      + ", ".join(f"{v:.4f}" for v in m["values"]) + " |")
-    (HERE / f"SEEDS_k{H}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"wrote {HERE / f'SEEDS_k{H}.md'}")
+    (RUN / f"SEEDS_k{H}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"wrote {RUN / f'SEEDS_k{H}.md'}")
 
 
 if __name__ == "__main__":

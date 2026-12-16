@@ -94,3 +94,12 @@ def test_regime_mask_has_no_cross_segment_leakage():
     seg = np.repeat([0, 1], 200)
     r = segmented_regime_mask(X, seg, 50, 2.0)
     assert r[200] == 0.0        # the jump itself must not be flagged as a volatility regime
+
+
+def test_training_file_is_stock_major_so_day_7_holds_every_stock():
+    """Regression: days were once read as seg // 5 (day-major); validation was then stock 5 only."""
+    from fi2010_setup2 import segment_days
+    seg = np.repeat(np.arange(35), 3)
+    day = segment_days(seg, 35)
+    assert sorted(set(seg[day == 6] // 7)) == [0, 1, 2, 3, 4] and len(set(seg[day == 6])) == 5
+    assert (segment_days(np.arange(5), 5) == 0).all()

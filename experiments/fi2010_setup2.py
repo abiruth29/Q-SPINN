@@ -51,6 +51,13 @@ def detect_segments(mid: np.ndarray, n_segments: int):
     return seg, conf
 
 
+def segment_days(seg: np.ndarray, n_segments: int) -> np.ndarray:
+    """0-based day of every row.  The files are STOCK-major (stock 1 days 1..D, then stock 2, ...): proven by exact
+    reconstruction in scripts/derive_fi2010_segments.py.  (Until Dec 2026 this assumed day-major order, so "day 7"
+    validation was really the last 46,565 rows of stock 5.)"""
+    return np.asarray(seg) % (n_segments // N_STOCKS)
+
+
 def segments_from_lengths(lengths: List[int], n_rows: int, n_expected: int):
     """
     AUTHORITATIVE segment ids from verified per-stock/day row counts (in file order).
@@ -98,7 +105,7 @@ def build_setup2_frames(train_cf7: np.ndarray, tests: Dict[str, np.ndarray],
         else:
             raise RuntimeError(f"segment lengths missing for partition {name!r}")
         out[name] = dict(X=arr[:, :144].astype(np.float32), y_all=arr[:, 144:149].astype(np.int64) - 1,
-                         seg=seg + offset, day=seg // N_STOCKS, conf=conf, n_segments=n_seg, provenance=prov)
+                         seg=seg + offset, day=segment_days(seg, n_seg), conf=conf, n_segments=n_seg, provenance=prov)
         offset += n_seg                                  # globally unique ids
     return out
 

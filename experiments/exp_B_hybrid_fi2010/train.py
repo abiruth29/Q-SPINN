@@ -27,6 +27,7 @@ SWAP-08: ✅ Kendall et al. homoscedastic adaptive loss weighting
 SWAP-15: ✅ Statistically validated 2σ realized-volatility regime proxy mask
 """
 
+import os
 import sys
 import time
 import json
@@ -58,7 +59,7 @@ if torch.cuda.is_available():
 
 # ── hyper-parameters ─────────────────────────────────────────────────────────
 N_ASSETS      = 1           # 1 for FI-2010, 3 for Crypto Basket (Phase 3)
-N_FEATURES    = 144         # Will be 432 for 3 assets
+N_FEATURES    = int(os.environ.get("QSPINN_N_FEATURES", 144))   # 40 = raw order book only (same inputs as DeepLOB)
 PSI_DIM       = 8           # Dimension per asset
 HIDDEN        = 64
 SEQ_LEN       = 20
@@ -516,6 +517,9 @@ def load_fi2010_setup2(log: ExperimentLogger, label_col=LABEL_COL):
             "(then inspect segment_audit.json), or pass --legacy_split to reproduce the old protocol.")
     log.section(f"Loading FI-2010 Setup 2 ({label_col})")
     d = load_setup2(path, label_col)
+    for k in d:                                    # FI-2010 columns 0-39 are the raw 10-level book
+        d[k]["X"] = np.ascontiguousarray(d[k]["X"][:, :N_FEATURES])
+    log.metric("Input features", N_FEATURES)
     for k in ("train", "val", "test"):
         log.metric(f"{k} rows", len(d[k]["X"]))
     return d

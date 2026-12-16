@@ -60,8 +60,13 @@ def collect(model, X, dt, device, bs=2048):
 
 
 def split_half(d):
-    n = len(d["y"]); m = n // 2
-    return ({k: v[:m] for k, v in d.items()}, {k: v[m:] for k, v in d.items()})
+    """A = first half, B = second half (in time) of EVERY stock/day segment, so both halves contain all stocks.
+    (A positional split of the stock-ordered validation day would calibrate thresholds on stocks 4-5 only.)"""
+    seg = np.asarray(d["seg"]); A = np.zeros(len(seg), dtype=bool)
+    for s in np.unique(seg):
+        i = np.flatnonzero(seg == s); A[i[: len(i) // 2]] = True
+    take = lambda m: {k: v[torch.from_numpy(m)] if torch.is_tensor(v) else v[m] for k, v in d.items()}
+    return take(A), take(~A)
 
 
 def random_selection(n, frac, rng):
@@ -76,8 +81,9 @@ def main():
     ap.add_argument("--weights", required=True)
     ap.add_argument("--block", type=int, default=200, help="bootstrap block length in event rows")
     ap.add_argument("--n_boot", type=int, default=1000)
+    ap.add_argument("--dir", default=str(HERE), help="where the seed_study JSON is written")
     a = ap.parse_args()
-    out = HERE / f"seed_study_k{a.horizon}_s{a.seed}.json"
+    out = Path(a.dir) / f"seed_study_k{a.horizon}_s{a.seed}.json"
     log = ExperimentLogger(out.with_suffix(".log"), experiment_name="Exp B seed / routing study")
     device = get_device(verbose=True)
     d = T.load_fi2010_setup2(log, f"label_k{a.horizon}")
