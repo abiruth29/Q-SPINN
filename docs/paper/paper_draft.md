@@ -310,7 +310,8 @@ dropped so that no label looks past its end. Window counts: `[PENDING: corrected
 
 > **Note on the current numbers (remove after the rerun).** The existing runs assumed that the training file was ordered by
 > day. They validated on its last 46,565 rows, which all belong to stock 5 (part of day 4, then days 5–7), and trained on
-> the rest, including day 7 of stocks 1–4. Early stopping and all routing thresholds therefore came from one stock. The test
+> the rest, including day 7 of stocks 1–4. Early stopping and all routing thresholds therefore came from one stock. The
+> two router halves were cut by file position, not within each stock; this rule was changed before any new result was seen. The test
 > boundaries were correct, and no test day was used for training.
 
 **Metrics.** The "no change" class holds 70.7% of test windows at k = 10, so accuracy alone is misleading. Our main metric
@@ -323,8 +324,8 @@ seeds per horizon. The LSTM and both our paths receive all 144 features. DeepLOB
 features it was designed for `[PENDING: 40-feature test]`. No model, ours or a baseline, received a systematic
 hyper-parameter search.
 
-**Routing thresholds.** The validation set is split into two halves in file order. The first half fits the benefit head. The
-second half sets the threshold that routes a target share of windows, and this threshold is applied unchanged to the test
+**Routing thresholds.** Each stock's validation day is split in time. The earlier halves together fit the benefit head. The
+later halves set the threshold that routes a target share of windows `[PENDING: corrected-split rerun]`, and this threshold is applied unchanged to the test
 days. The realised share on test therefore differs from the target, and we report both.
 
 **Statistics.** Our models, the LSTM and the 20-record DeepLOB are trained with five seeds. We report means with 95%
@@ -412,7 +413,7 @@ sign.
 ![Routing curves](figures/fig_routing_curves.png)
 
 **Figure 1.** `[PENDING: corrected-split rerun]` Test macro-F1 against the realised share of windows routed to the heavy path, mean over five seeds. Thresholds
-are set on the second validation half. The dashed line is random routing; the dash-dot line is the always-on heavy path.
+are set on the second validation half (cut by file position in the current runs). The dashed line is random routing; the dash-dot line is the always-on heavy path.
 
 ### 5.3 Does the hybrid beat its own heavy path?
 
