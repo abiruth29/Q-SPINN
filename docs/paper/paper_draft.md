@@ -454,7 +454,7 @@ That assumption drives the result. Executed densely, the heavy path needs 0.84 M
 0.46 M, a ratio of only 1.8. Skipping the heavy path then saves little, because the cheap path still runs on every window.
 
 **Measured latency.** We timed all models on one laptop (14 CPU threads, RTX 3060 Laptop GPU) with the k = 10 weights of one
-seed, in two separate runs. Times include copying the window to the device, spike encoding and the routing decision. The
+seed (the baselines use untrained weights, which do not affect timing), in two separate runs. Times include copying the window to the device, spike encoding and the routing decision. The
 hybrid's threshold was set to route 18% of the 20,000 timed windows; in the one-at-a-time test 18.7% were routed.
 
 **Table 5.** Wall-clock time, run 1 / run 2. One at a time: mean over 2,000 windows. Batched: median over 20 repetitions of
