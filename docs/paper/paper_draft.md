@@ -31,8 +31,10 @@ hybrid also beats the heavy model run on every window at k = 10 (macro-F1 0.806,
 model is much stronger there, and the hybrid stays 0.040 below it. A gate head trained inside the architecture does not
 learn to route and is reported as a negative result. Both paths beat our LSTM and DeepLOB reimplementations at all
 horizons `[PENDING: 40-feature test]`. All model results are provisional `[PENDING: corrected-split rerun]`. Operation counts under an assumed event-driven cost
-model put the hybrid at 0.19–0.21 of the heavy model's energy; under dense execution the saving is small. We have not
-measured energy on hardware.
+model put the hybrid at 0.19–0.21 of the heavy model's energy; under dense execution the saving is small. On a
+laptop, the hybrid's mean latency was about 1.4 times lower than the heavy model's when windows arrived one at a time on the
+CPU, but the hybrid was slower in batches, and the LSTM was faster than all our models. We have not measured energy on
+hardware.
 
 **Keywords:** limit order book; mid-price prediction; spiking neural networks; model cascades; selective prediction;
 physics-informed learning; quantum-inspired models
@@ -450,9 +452,34 @@ hardware, where most computation is triggered by spikes.
 
 That assumption drives the result. Executed densely, the heavy path needs 0.84 M multiply-accumulates and the cheap path
 0.46 M, a ratio of only 1.8. Skipping the heavy path then saves little, because the cheap path still runs on every window.
-We therefore claim no speed-up on ordinary processors.
 
-Measured wall-clock latency: `[PENDING: FI-2010 latency]`.
+**Measured latency.** We timed all models on one laptop (14 CPU threads, RTX 3060 Laptop GPU) with the k = 10 weights of one
+seed, in two separate runs. Times include copying the window to the device, spike encoding and the routing decision. The
+hybrid's threshold was set to route 18% of the 20,000 timed windows; in the one-at-a-time test 18.7% were routed.
+
+**Table 5.** Wall-clock time, run 1 / run 2. One at a time: mean over 2,000 windows. Batched: median over 20 repetitions of
+processing 20,000 windows in batches of 1,024.
+
+| | CPU, one at a time (ms) | CPU, batched (s) | GPU, one at a time (ms) | GPU, batched (s) |
+|---|---|---|---|---|
+| LSTM | 1.15 / 0.44 | 0.190 / 0.197 | 0.76 / 0.62 | 0.054 / 0.062 |
+| DeepLOB, 20-record windows | 6.76 / 1.71 | 1.520 / 1.622 | 4.29 / 3.18 | 0.205 / 0.227 |
+| Cheap path | 2.28 / 2.01 | 0.370 / 0.431 | 11.57 / 8.53 | 0.212 / 0.239 |
+| Heavy path, always on | 4.24 / 3.57 | 0.348 / 0.451 | 15.99 / 11.13 | 0.253 / 0.311 |
+| Confidence hybrid, 18% routed | 3.10 / 2.63 | 0.487 / 0.581 | 14.96 / 10.95 | 0.458 / 0.548 |
+
+Routing reduces latency in only one of the four settings. When windows arrive one at a time on the CPU, the hybrid's mean
+latency is about 1.4 times lower than the heavy path's (1.37 and 1.36 in the two runs). On the GPU the two are roughly level
+(1.07 and 1.02). In batches the hybrid is *slower* than the heavy path, by about 1.5 times on the CPU and 1.8 times on the GPU
+(median of the ratios within each repetition). The reason is that the spiking network is not cheap on these processors: in CPU
+batches it takes about as long as the heavy path, and the hybrid always pays for it.
+
+Tail latency does not improve either. The hybrid's 99th percentile on the CPU, one window at a time, was 13.25 ms against 14.63
+ms for the heavy path in run 1, and 7.01 ms against 6.01 ms in run 2.
+
+**The LSTM has lower mean and median times than all of our models in every setting.** Our models are more accurate than it
+(Table 1), but not faster. DeepLOB is the slowest model in CPU batches and faster than our paths on the GPU. Its CPU mean in
+run 1 is inflated by outliers. Absolute times vary between runs, so ratios within a run are more reliable.
 
 ---
 
@@ -487,8 +514,9 @@ no gain to the physics-informed or quantum-inspired parts, or to spiking as such
 DeepLOB, since our paths read 144 features and DeepLOB reads 40 `[PENDING: 40-feature test]`.
 
 **What is the practical meaning?** On event-driven hardware, under the stated cost model, the hybrid would need about a fifth
-of the heavy path's energy. At two of three horizons it would also be more accurate. On ordinary processors the argument for
-routing rests on the accuracy gain at k = 10 and k = 50, not on cost. These are classification results. They ignore
+of the heavy path's energy. At two of three horizons it would also be more accurate. On
+ordinary processors the case for routing rests mainly on the accuracy gain at k = 10 and k = 50. The only latency benefit we
+measured is a modest one, for single windows on a CPU, and an LSTM is faster still. These are classification results. They ignore
 transaction costs, latency and execution, and say nothing about profit.
 
 ---
@@ -512,7 +540,10 @@ transaction costs, latency and execution, and say nothing about profit.
 - **Earlier exposure to the dataset.** Previous versions of this model were evaluated on FI-2010 under a different protocol, and
   those results were discarded. The test days were therefore not unseen during the whole development of the architecture.
 - **Estimated cost.** Energy figures are operation counts under an assumed cost model. We have no measurement on neuromorphic
-  hardware, and FI-2010 latency is not yet measured `[PENDING: FI-2010 latency]`.
+  hardware.
+- **Narrow latency test.** Latency was measured on one laptop, with one set of weights, and other programs were active during
+  part of the timing. Absolute times differed between the two runs by up to about 30% for our models, and by more for the
+  baselines.
 - **One gate objective.** The negative result for the trained gate covers one objective and one gate design.
 
 ---
