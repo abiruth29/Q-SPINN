@@ -228,7 +228,10 @@ $$
 
 Both parts are multiplied by a learned scale and rescaled so that $\|S\|_F \le 1$ and $\|H\|_F \le 2$. The Hermitian part
 $H$ rotates the state and preserves its norm. The real symmetric part $S$ changes the norm and so represents local growth
-or decay. The two are learned independently, and $H$ has both a real and an imaginary part.
+or decay. The two are learned independently. $H$ is a general complex
+Hermitian matrix: its real part is symmetric, its imaginary part is skew-symmetric, and both are learned. With a zero real
+part, $-iH$ would be a real rotation generator and the dynamics would be real-valued; the learned real part makes them
+genuinely complex. This is a modelling choice, not a claim about the physics of markets.
 
 **Propagation and readout.** The state is advanced one step beyond the window with $U = \exp(A)$. Three vectors are
 normalised to unit length: the last state $\psi_T$, the window mean of $\psi_t$ and the forecast $U\psi_T$. For each, we
@@ -321,7 +324,8 @@ is macro-F1, the unweighted mean of the three class F1 scores. We also report ac
 20-record windows. Their budget is up to 300 epochs, equal to our three stages combined, with early stopping on validation
 macro-F1. We also trained DeepLOB with 100-record windows and the recipe in the authors' TensorFlow notebook, with three
 seeds per horizon. The LSTM and both our paths receive all 144 features. DeepLOB receives the 40 raw price and volume
-features it was designed for `[PENDING: 40-feature test]`. No model, ours or a baseline, received a systematic
+features it was designed for. To separate the effect of the inputs from that of the models, we also train our models on those 40
+features, at all three horizons with five seeds each `[PENDING: 40-feature test]`. No model, ours or a baseline, received a systematic
 hyper-parameter search.
 
 **Routing thresholds.** Each stock's validation day is split in time. The earlier halves together fit the benefit head. The
@@ -358,6 +362,16 @@ earlier split described in the note in Section 4.
 Both paths beat both baselines at every horizon `[PENDING: 40-feature test]`. The better of our two paths leads the 100-record
 DeepLOB by 0.080, 0.159 and 0.076. The spiking network alone leads it by 0.065, 0.069 and 0.076
 `[PENDING: 40-feature test]`.
+
+**Table 1b.** `[PENDING: 40-feature test]` Test macro-F1 when every model receives the same 40 raw order-book features. Means
+with 95% intervals across five seeds.
+
+| 40 raw features | k = 10 | k = 20 | k = 50 |
+|---|---|---|---|
+| DeepLOB | [PENDING] | [PENDING] | [PENDING] |
+| Cheap path | [PENDING] | [PENDING] | [PENDING] |
+| Heavy path, always on | [PENDING] | [PENDING] | [PENDING] |
+| Confidence hybrid, 20% target | [PENDING] | [PENDING] | [PENDING] |
 
 The relation between our two paths changes with the horizon. The heavy path leads by 0.015 [0.012, 0.018] at k = 10 and by
 0.091 [0.082, 0.100] at k = 20. At k = 50 the order reverses, and the cheap path leads by 0.010 [0.007, 0.013].

@@ -9,12 +9,23 @@ edited. Equation numbers are the PDF's.
 
 | # | Topic | PDF | Code | Consequence |
 |---|---|---|---|---|
-| A1 | Local Hamiltonian | `H_local = iK` with `K` real skew-symmetric, so H is purely imaginary (Eqs. 9.2, 14.2, 27.1, 36.1) | `H = Herm(M_re + i·M_im)`: the real symmetric part is learned too (`hermitian_from_raw`, `train.py` `_assemble`) | With a real part, `−iH` has an imaginary component. The dynamics are then complex even for one asset, and the PDF's statement that the local form is only a relabelling of real skew dynamics (Secs. 9, 32) no longer holds. **Undecided: which side changes.** |
+| A1 | Local Hamiltonian | `H_local = iK` with `K` real skew-symmetric, so H is purely imaginary (Eqs. 9.2, 14.2, 27.1, 36.1) | `H = Herm(M_re + i·M_im)`: the real symmetric part is learned too (`hermitian_from_raw`, `train.py` `_assemble`) | With a real part, `−iH` has an imaginary component. The dynamics are then complex even for one asset, and the PDF's statement that the local form is only a relabelling of real skew dynamics (Secs. 9, 32) no longer holds. **Settled 2026-12-16: the code stays, the PDF must be updated** (see below). |
 | A2 | Origin of the generator | Estimated from data by maximum likelihood (EM, Kalman filter, RTS smoother) as the Jacobian of a drift model, then split into `S + K` (Secs. 4–7, 23) | `S` and `H` are free outputs of a small network fed feature differences, trained mostly by the classification loss | The code has no separately estimated market generator. "Decomposition of an estimated generator" cannot be claimed. |
 | A3 | Cross-fitting | Generator fitted and frozen on one subset, predictor trained on a disjoint subset (Sec. 26) | Generator, encoder and head trained jointly on the same samples | The residual is a self-consistency penalty and carries the circularity that the PDF warns about. The `train.py` log line "EM Cross-Fitted Training" is inaccurate. |
 | A4 | Role of the spiking network | Sets an operational clock `dτ = (1 + γŜ)dt` that speeds up the market dynamics (Eqs. 16.1–16.3) | Independent classifier plus a binary router. The heavy path uses a fixed step of 1 and receives nothing from the SNN | The main coupling in the PDF is not implemented. Conversely, the paper's central mechanism, confidence routing, is not in the PDF. |
 | A5 | Stochastic forcing | Latent Ornstein–Uhlenbeck forcing `η`, drift input `U` (Eqs. 17.2, 18.3) | None. The transition is the deterministic `exp(S − iH)` | Do not describe the model as an open stochastic system. |
 | A6 | Covariance | Exact Van Loan covariance, pseudo-covariance and a covariance residual (Secs. 20–22, 24, 26.2) | Van Loan and covariance modules exist but are switched off (`QSPINN_USE_COV=0`) and are not in any optimiser | No uncertainty propagation in any reported result. |
+
+**A1 decision.** The user decided to keep the code's general complex Hermitian `H`, with its learned real part. The PDF is
+what needs updating; it has not been edited. Places to change:
+
+- Sec. 9 and Eq. 9.2: `H_local = iK` becomes a special case (zero real part), not the definition.
+- Sec. 9.1: the forced zero eigenvalue holds only for a purely imaginary `H` of odd dimension.
+- Secs. 11, 32 and 33 (item 3): these say the local form adds no new dynamics and that complex structure comes only from the
+  cross-asset graph. With a real part, the local dynamics are complex even for one asset.
+- Eqs. 14.2, 27.1, 31.4 and 36.1, and the checklist in Sec. 34.3: replace `iK` by a general Hermitian block.
+
+A2–A6 are still open.
 
 ## B. Differences that the method section must describe correctly
 
