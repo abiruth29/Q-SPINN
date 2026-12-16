@@ -129,7 +129,7 @@ bodytex=bodytex.replace('\n\n\\begin{equation}','\n\\begin{equation}').replace('
 bodytex=bodytex.replace('\\textbf{Contributions.}','\\medskip\\noindent\\textbf{Contributions.}').replace('\\includegraphics[width=\\textwidth]{figures/fig_hybrid','\\includegraphics[width=0.65\\textwidth]{figures/fig_hybrid')
 pre=r'''% Q-SPINN paper, LaTeX version of paper_draft.md (generated from it; keep the two in step).
 % Build: pdflatex paper_draft; bibtex paper_draft; pdflatex paper_draft (twice)
-% ALL FI-2010 MODEL NUMBERS ARE PROVISIONAL until the corrected-split rerun; see the note in Section 4.
+% k = 10 results are final. Everything on k = 20 and k = 50 is PROVISIONAL until the corrected-split rerun (note in Section 4).
 \documentclass[11pt]{article}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
