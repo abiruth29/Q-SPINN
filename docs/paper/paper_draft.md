@@ -2,6 +2,8 @@
 
 > Draft v0.1, 2026-12-16. Journal-neutral Markdown. Results follow `results_fi2010_draft.md` (v0.3), which keeps the full
 > detail. Differences between the framework PDF and the code are in `theory_code_gaps.md`; this text follows the code.
+> **All FI-2010 model numbers are provisional.** The runs behind them used a training/validation split that differs from
+> the protocol in Section 4 (see the note there). They stay in place until the models and baselines are rerun.
 > Markers: `[PENDING: ...]` waits for a check or measurement, `[CITE?]` marks a source not fully verified.
 
 ## Title options
@@ -28,7 +30,7 @@ hybrid also beats the heavy model run on every window at k = 10 (macro-F1 0.806,
 0.0040 to 0.0051) and at k = 50 (0.842, a gain of 0.020, interval 0.017 to 0.022). At k = 20 it does not: the heavy
 model is much stronger there, and the hybrid stays 0.040 below it. A gate head trained inside the architecture does not
 learn to route and is reported as a negative result. Both paths beat our LSTM and DeepLOB reimplementations at all
-horizons `[PENDING: 40-feature test]` `[PENDING: segment check]`. Operation counts under an assumed event-driven cost
+horizons `[PENDING: 40-feature test]`. All model results are provisional `[PENDING: corrected-split rerun]`. Operation counts under an assumed event-driven cost
 model put the hybrid at 0.19–0.21 of the heavy model's energy; under dense execution the saving is small. We have not
 measured energy on hardware.
 
@@ -66,9 +68,11 @@ that works is simpler: the spiking network's own confidence. This paper reports 
    volatility, a fitted benefit model, random routing and a label-aware oracle. All use thresholds fixed on validation
    data, five seeds and three horizons.
 2. **A simple signal that works.** Routing by spiking-network confidence beats random routing in all 45 combinations of
-   seed, fraction and horizon. With about 18% of windows routed it beats the always-on heavy path at k = 10 and k = 50.
+   seed, fraction and horizon. With about 18% of windows routed it beats the always-on heavy path at k = 10 and k = 50
+   `[PENDING: corrected-split rerun]`.
 3. **Two negative results.** The trained gate does not learn to route. At k = 20, where the heavy path is much stronger
-   than the cheap one, the hybrid stays below the always-on heavy path at every budget we compared (10, 20 and 30%).
+   than the cheap one, the hybrid stays below the always-on heavy path at every budget we compared (10, 20 and 30%)
+   `[PENDING: corrected-split rerun]`.
 4. **A two-path model.** We describe a spiking path and a heavy path whose symmetric and Hermitian parts are learned
    separately and share one matrix-exponential propagator.
 5. **An audited baseline.** We trace why a DeepLOB reimplementation can fall well below its published scores, and
@@ -296,12 +300,16 @@ features: prices and volumes at ten levels on both sides, plus features derived 
 mean future mid-price relative to the current one, with a fixed threshold. The horizons k = 10, 20 and 50 are counted in
 raw events, which corresponds to the next one, two and five records.
 
-**Split.** We follow Setup 2 of Zhang et al. (2019), with test days 8–10. Days 1–6 are used for training and day 7 for
-validation `[PENDING: segment check]`. The public files do not mark where one stock or day ends and the next begins. We
-located these boundaries from jumps in the price columns, and their correctness is being checked
-`[PENDING: segment check]`. Windows do not cross a detected boundary, and the last k records of each segment are dropped so
-that no label looks past its end. At k = 10 this leaves 46,420 validation and 139,152 test windows
-`[PENDING: segment check]`.
+**Split.** We follow Setup 2 of Zhang et al. (2019), with test days 8–10. For all five stocks, days 1–6 are used for
+training and day 7 for validation `[PENDING: corrected-split rerun]`. The seven-day training file is ordered by stock
+and then by day, and does not mark where one segment ends and the next begins. We recover the boundaries by matching the
+file against the dataset's one-day files. Windows do not cross a boundary, and the last k records of each segment are
+dropped so that no label looks past its end. Window counts: `[PENDING: corrected-split rerun]`; the test set has 139,152 windows at k = 10.
+
+> **Note on the current numbers (remove after the rerun).** The existing runs assumed that the training file was ordered by
+> day. They validated on its last 46,565 rows, which all belong to stock 5 (part of day 4, then days 5–7), and trained on
+> the rest, including day 7 of stocks 1–4. Early stopping and all routing thresholds therefore came from one stock. The test
+> boundaries were correct, and no test day was used for training.
 
 **Metrics.** The "no change" class holds 70.7% of test windows at k = 10, so accuracy alone is misleading. Our main metric
 is macro-F1, the unweighted mean of the three class F1 scores. We also report accuracy.
@@ -327,11 +335,12 @@ seeds agree.
 
 ## 5. Results
 
-All numbers in this section depend on the segment boundaries `[PENDING: segment check]`.
+**All model numbers, tables and figures in this section are provisional** `[PENDING: corrected-split rerun]`. They come from the
+earlier split described in the note in Section 4.
 
 ### 5.1 Predictive performance
 
-**Table 1.** Test macro-F1 on FI-2010. Means with 95% intervals across five seeds (three seeds for the second DeepLOB row).
+**Table 1.** `[PENDING: corrected-split rerun]` Test macro-F1 on FI-2010. Means with 95% intervals across five seeds (three seeds for the second DeepLOB row).
 
 | | k = 10 | k = 20 | k = 50 |
 |---|---|---|---|
@@ -350,7 +359,7 @@ DeepLOB by 0.080, 0.159 and 0.076. The spiking network alone leads it by 0.065, 
 The relation between our two paths changes with the horizon. The heavy path leads by 0.015 [0.012, 0.018] at k = 10 and by
 0.091 [0.082, 0.100] at k = 20. At k = 50 the order reverses, and the cheap path leads by 0.010 [0.007, 0.013].
 
-**Table 2.** Test accuracy for the same predictors.
+**Table 2.** `[PENDING: corrected-split rerun]` Test accuracy for the same predictors.
 
 | | k = 10 | k = 20 | k = 50 |
 |---|---|---|---|
@@ -386,7 +395,7 @@ except 4 of 5 at k = 50 with a 5% target). It is less stable across seeds at k =
 than intended. At equal realised share, confidence is better at every share for k = 10 and k = 20, and up to about 35% routed
 for k = 50 (Figure 1). The simplest signal is the best one we tested.
 
-**Table 3.** Differences in test macro-F1 at a 20% target. "Seeds" counts the seeds with a significant difference, and its
+**Table 3.** `[PENDING: corrected-split rerun]` Differences in test macro-F1 at a 20% target. "Seeds" counts the seeds with a significant difference, and its
 sign.
 
 | | k = 10 | k = 20 | k = 50 |
@@ -400,12 +409,12 @@ sign.
 
 ![Routing curves](figures/fig_routing_curves.png)
 
-**Figure 1.** Test macro-F1 against the realised share of windows routed to the heavy path, mean over five seeds. Thresholds
+**Figure 1.** `[PENDING: corrected-split rerun]` Test macro-F1 against the realised share of windows routed to the heavy path, mean over five seeds. Thresholds
 are set on the second validation half. The dashed line is random routing; the dash-dot line is the always-on heavy path.
 
 ### 5.3 Does the hybrid beat its own heavy path?
 
-The answer depends on the horizon.
+The answer depends on the horizon `[PENDING: corrected-split rerun]`.
 
 - **k = 10: yes, by a small margin.** With 9.0% of windows routed the hybrid is level with the always-on heavy path (−0.0009
   [−0.0022, +0.0003]). With 18.1% routed it is ahead by 0.0045, and with 27.7% by 0.0053 [0.0048, 0.0058]. Both gains are
@@ -419,12 +428,12 @@ The answer depends on the horizon.
 
 ![Hybrid against heavy path](figures/fig_hybrid_vs_heavy.png)
 
-**Figure 2.** Confidence hybrid minus the always-on heavy path at targets of 10, 20 and 30%, with 95% intervals across five
+**Figure 2.** `[PENDING: corrected-split rerun]` Confidence hybrid minus the always-on heavy path at targets of 10, 20 and 30%, with 95% intervals across five
 seeds.
 
 ### 5.4 Computational cost
 
-**Table 4.** Estimated energy per window from operation counts. Event-driven figures use each seed's measured spike rates and
+**Table 4.** `[PENDING: corrected-split rerun]` Estimated energy per window from operation counts. Event-driven figures use each seed's measured spike rates and
 realised routed share (five seeds).
 
 | | k = 10 | k = 20 | k = 50 |
@@ -448,6 +457,8 @@ Measured wall-clock latency: `[PENDING: FI-2010 latency]`.
 ---
 
 ## 6. Discussion
+
+This section interprets the provisional results and must be rechecked after the rerun `[PENDING: corrected-split rerun]`.
 
 **Why can a hybrid beat its better path?** The two paths make different errors. At k = 10 and k = 50, where the cheap path is confident, keeping its
 answer is more often right than replacing it. Where it is unsure, the heavy path is more often right. Confidence separates
@@ -486,8 +497,8 @@ transaction costs, latency and execution, and say nothing about profit.
 
 - **One dataset and one split.** FI-2010 covers five stocks over ten days in 2010. Prata et al. (2024) found that models tuned
   on it lose much of their performance elsewhere. We do not claim that the pattern across horizons transfers.
-- **Unmarked segment boundaries.** Stock and day boundaries were inferred from price jumps. An error could change the windows,
-  the training/validation split and the thresholds `[PENDING: segment check]`.
+- **Reconstructed segment boundaries.** The public training file does not mark stocks or days. Our split relies on boundaries
+  recovered by matching it to the dataset's one-day files.
 - **Unequal inputs.** Our paths and the LSTM use 144 features, while DeepLOB uses 40 `[PENDING: 40-feature test]`.
 - **Few baselines.** We compare against an LSTM and DeepLOB only. Newer models report higher scores on FI-2010, and we have not
   run them.
@@ -512,7 +523,7 @@ We asked when an expensive order-book model should run, given a cheap spiking ne
 signal we tested was the spiking network's own confidence. It beat random routing at every horizon, routing fraction and
 seed. With about 18% of windows routed, the hybrid was more accurate than the heavy model alone at k = 10 and k = 50. At
 k = 20, where the heavy model was much stronger, the hybrid fell short of it. A gate trained inside the architecture did not
-learn to route.
+learn to route `[PENDING: corrected-split rerun]`.
 
 Two conclusions follow. First, a simple confidence rule should be the baseline for any learned router in this setting. Second,
 the gap between the two models on validation data indicates whether a cascade can match the stronger one. Whether these
