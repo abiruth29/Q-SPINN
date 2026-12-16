@@ -324,7 +324,7 @@ is macro-F1, the unweighted mean of the three class F1 scores. We also report ac
 20-record windows. Their budget is up to 300 epochs, equal to our three stages combined, with early stopping on validation
 macro-F1. We also trained DeepLOB with 100-record windows and the recipe in the authors' TensorFlow notebook, with three
 seeds per horizon. The LSTM and both our paths receive all 144 features. DeepLOB receives the 40 raw price and volume
-features it was designed for. To separate the effect of the inputs from that of the models, we also train our models on those 40
+features it was designed for. To separate the effect of the inputs from that of the models, we also train our models and the LSTM on those 40
 features, at all three horizons with five seeds each `[PENDING: 40-feature test]`. No model, ours or a baseline, received a systematic
 hyper-parameter search.
 
@@ -368,7 +368,8 @@ with 95% intervals across five seeds.
 
 | 40 raw features | k = 10 | k = 20 | k = 50 |
 |---|---|---|---|
-| DeepLOB | [PENDING] | [PENDING] | [PENDING] |
+| LSTM | [PENDING] | [PENDING] | [PENDING] |
+| DeepLOB, 20-record windows | [PENDING] | [PENDING] | [PENDING] |
 | Cheap path | [PENDING] | [PENDING] | [PENDING] |
 | Heavy path, always on | [PENDING] | [PENDING] | [PENDING] |
 | Confidence hybrid, 20% target | [PENDING] | [PENDING] | [PENDING] |
