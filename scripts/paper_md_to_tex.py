@@ -48,7 +48,7 @@ def key(n,y):
     n=n.split(' et al')[0].split(' and ')[0].strip(); k=keys[(n,y)]; used.add(k); return k
 NAME=r"[A-Z][\w-]+(?:-[A-Z]\w+)?(?:\s+et\s+al\.|\s+and\s+[A-Z][\w-]+)?"
 # ---------- inline
-TAB={'1':'tab:main','1b':'tab:raw40','2':'tab:acc','3':'tab:routing','3b':'tab:routing40','4':'tab:energy','5':'tab:latency'}
+TAB={'1':'tab:raw40','1b':'tab:main','2':'tab:acc','3':'tab:routing','3b':'tab:routing40','4':'tab:energy','5':'tab:latency'}
 FIG={'1':'fig:curves','2':'fig:hybrid'}
 def inline(t):
     st=[]
@@ -148,9 +148,9 @@ pre=r'''% Q-SPINN paper, LaTeX version of paper_draft.md (generated from it; kee
 \newcommand{\citecheck}{\textcolor{blue}{[CITE?]}}
 
 % Other title options:
-%   Confidence Routing Between a Spiking Network and a Physics-Informed Model for Limit-Order-Book Prediction
-%   Q-SPINN: A Two-Path Spiking and Quantum-Inspired Model for Mid-Price Direction, with a Study of Routing
-\title{When Should the Expensive Model Run? Spiking-Network Confidence as a Routing Signal for Limit Order Books}
+%   Spiking Networks for Mid-Price Prediction: An Equal-Input Comparison with DeepLOB and a Study of Conditional Routing
+%   When Should the Expensive Model Run? Spiking-Network Confidence as a Routing Signal for Limit Order Books
+\title{A Small Spiking Network Outperforms a DeepLOB Reimplementation on FI-2010, and When a Heavier Second Model Helps}
 \author{[Authors to be completed]}
 \date{Draft, December 2026}
 

@@ -4,15 +4,16 @@
 > detail. Differences between the framework PDF and the code are in `theory_code_gaps.md`; this text follows the code.
 > **All FI-2010 results are final** (corrected split, five seeds, 144 and 40 features, three horizons). Their sources are the
 > `SEEDS_k*.md` files and `HYBRID_ACC.json` of the corrected runs, `corrected_split_k*.md` and `corrected_split_acc_deeplob.md`.
+> Still open: why the derived features help the heavy path so much at k = 20.
 > Markers: `[PENDING: ...]` waits for a check or measurement, `[CITE?]` marks a source not fully verified.
 
 ## Title options
 
-1. Confidence Routing Between a Spiking Network and a Physics-Informed Model for Limit-Order-Book Prediction
-2. When Should the Expensive Model Run? Spiking-Network Confidence as a Routing Signal for Limit Order Books
-3. Q-SPINN: A Two-Path Spiking and Quantum-Inspired Model for Mid-Price Direction, with a Study of Routing
+1. A Small Spiking Network Outperforms a DeepLOB Reimplementation on FI-2010, and When a Heavier Second Model Helps
+2. Spiking Networks for Mid-Price Prediction: An Equal-Input Comparison with DeepLOB and a Study of Conditional Routing
+3. When Should the Expensive Model Run? Spiking-Network Confidence as a Routing Signal for Limit Order Books
 
-Title 2 describes the main finding most directly.
+Title 1 leads with the main finding. It says "reimplementation" because we compare with our own DeepLOB runs, not with the published scores.
 
 **Authors:** [to be completed]
 
@@ -20,26 +21,21 @@ Title 2 describes the main finding most directly.
 
 ## Abstract
 
-Models that predict short-term price moves from limit order books are usually run at full cost on every input, although
-many inputs are easy. We study a two-path model, Q-SPINN, in which a small spiking neural network processes every input
-window and a heavier physics-informed model, with a quantum-inspired parameterisation, is called only on selected
-windows. The question is which signal should select them, and when the second model is worth calling. We test this on the public
-FI-2010 benchmark with five training seeds, three prediction horizons and two input sets: all 144 features, and the 40 raw
-order-book features alone. Routing the windows on which the spiking network is least confident beats random routing at the same
-rate in five of the six settings, at every routing fraction and seed tested. What the hybrid gains depends on both the horizon and
-the inputs. With 144 features and 15 to 17% of windows routed, it beats the heavy model run on every window by 0.0036 in macro-F1 at
-k = 10 (95% interval 0.0023 to 0.0050) and by 0.022 at k = 50 (0.019 to 0.024), where it adds 0.007 to the spiking network alone. At
-k = 20 the heavy model is much stronger and the hybrid stays 0.051 below it. That advantage of the heavy model depends on the extra features: with 40
-features its lead over the spiking network at k = 20 falls from 0.097 to 0.009. At k = 50 with 40 features the heavy model is much weaker, and routing to it lowers
-the spiking network's score. A gate head trained inside the architecture is a weak router that performs about the same as a
-volatility rule. On equal inputs the spiking network beats our DeepLOB reimplementation at every horizon; the heavy model beats it at k = 10
-and k = 20 and only matches it at k = 50. Operation counts under an assumed event-driven cost
-model put the hybrid at 0.16 to 0.18 of the heavy model's energy; under dense execution the saving is small. On a
-laptop, the hybrid's mean latency was about 1.4 times lower than the heavy model's when windows arrived one at a time on the
-CPU, but the hybrid was slower in batches, and the LSTM was faster than all our models. We have not measured energy on
-hardware.
+Deep networks that predict short-term price moves from limit order books are usually compared on different inputs and metrics. We
+compare a small spiking neural network with DeepLOB, a standard reference model, on the public FI-2010 benchmark, using the same 40 raw
+order-book features, the same data split and macro-F1. The spiking network scores higher at all three prediction horizons. Its lead over our
+DeepLOB reimplementation is 0.064, 0.045 and 0.068 at k = 10, 20 and 50, with five training seeds, and it also leads DeepLOB trained with its authors' recipe. That
+DeepLOB comes close to its published weighted F1 at k = 10 and k = 20 but falls short at k = 50 (0.773 against 0.804), so the comparison is
+with our runs, not with the published model. We then ask when a second, heavier model is worth calling. In a two-path design, Q-SPINN, a
+physics-informed model with a quantum-inspired parameterisation is called only on selected windows. Whether this helps depends on the
+horizon and the inputs. Calling it where the spiking network is least confident beats random routing at the same rate in five of six settings. At a 20% routing target the hybrid
+improves on the spiking network in those five, by 0.007 to 0.045, but lowers its score at k = 50 with 40 features. The hybrid also beats the heavy model run on
+every window at k = 10 and k = 50 with all 144 features, but at k = 20 it stays 0.051 below it. That advantage of the heavy model mostly
+disappears without the 104 derived features, and we have not established its cause. A gate trained inside the architecture is a weak router.
+Under an assumed event-driven cost model the hybrid needs 0.16 to 0.18 of the heavy model's energy; we have not measured energy on hardware. On a laptop the spiking
+network is slower than DeepLOB for single windows and faster only in CPU batches, and an LSTM is fastest throughout.
 
-**Keywords:** limit order book; mid-price prediction; spiking neural networks; model cascades; selective prediction;
+**Keywords:** limit order book; mid-price prediction; spiking neural networks; DeepLOB; model cascades; selective prediction;
 physics-informed learning; quantum-inspired models
 
 ---
@@ -51,37 +47,42 @@ about short-term price moves: over short intervals, price changes are mainly dri
 demand at the best quotes (Cont et al., 2014). Deep networks that read the book directly have become the standard tool
 for predicting the direction of the next mid-price move (Zhang et al., 2019; Prata et al., 2024).
 
-These models spend the same computation on every input. Order books update quickly and many updates are uninformative, so
-a fixed cost per input is a poor match to the data. A natural alternative is a cascade: a cheap model handles every
-input, and an expensive model is called only when needed. This design is well studied in computer vision (Wang et al.,
-2017; Wang et al., 2020) but, in our literature search, we found no study of it for order-book prediction. Its value
-depends on one question: **which signal tells the system that the expensive model will help?**
+Spiking neural networks are a different kind of model. They communicate through sparse binary events, and on event-driven hardware their
+cost falls with the number of spikes. In our literature search we found no study that tests one on the FI-2010 order-book task. Our first question is therefore simple:
+**given the same inputs, how does a small spiking network compare with DeepLOB?** Reported scores do not settle such questions, because papers
+differ in input features, data splits and the type of F1 they report. We control all three.
 
-We study this question with a two-path model. The *cheap path* is a spiking neural network that reads changes in the
-book as sparse binary events. Spiking networks suit this role because their cost on event-driven hardware falls with the
-number of spikes. The *heavy path* maps the book to a complex latent state and advances it with a learned linear
+The second question is whether a heavier model can add to the spiking network, and when. Order books update quickly and many updates are
+uninformative, so a fixed cost per input is a poor match to the data. A natural design is a cascade: a cheap model handles every
+input, and an expensive model is called only when needed. This is well studied in computer vision (Wang et al.,
+2017; Wang et al., 2020) but, in our literature search, we found no study of it for order-book prediction. Its value
+depends on two things: how the two models compare, and which signal tells the system that the expensive model will help.
+
+We study both questions with a two-path model, Q-SPINN. The *cheap path* is the spiking network, which reads changes in the
+book as binary events and also works on its own. The *heavy path* maps the book to a complex latent state and advances it with a learned linear
 generator, under penalties that keep the state consistent with that generator. We call its parameterisation
 quantum-inspired because it borrows the algebra of Hermitian operators and density matrices. It runs on ordinary
 hardware, and we claim no quantum effect or advantage.
 
-We originally expected a gate trained inside the network to learn when to call the heavy path. At best it did so weakly. The signal
-that works is simpler: the spiking network's own confidence. This paper reports both findings.
+The answer to the first question is clear on this benchmark: the spiking network leads our DeepLOB runs at every horizon. The answer to the second is conditional.
+Routing helps in most settings and hurts in one, and the best simple signal is the spiking network's own confidence rather than the gate we
+trained for the purpose.
 
 **Contributions.**
 
-1. **A controlled study of routing for order-book prediction.** We compare a trained gate, cheap-path confidence, rolling
-   volatility, a fitted benefit model, random routing and a label-aware oracle. All use thresholds fixed on validation
-   data, five seeds, three horizons and two input sets.
-2. **A simple signal that works in most settings.** Routing by spiking-network confidence beats random routing in all 45 combinations of
-   seed, routing fraction and horizon with 144 input features, and in 40 of 45 with 40 features. With 144 features and 15 to 17% of
-   windows routed, it beats the always-on heavy path at k = 10, by a small margin, and at k = 50.
-3. **Negative results that mark its limits.** The trained gate performs about the same as a volatility rule. With 144 features at k = 20, where the
-   heavy path is much stronger than the cheap one, the hybrid stays below the always-on heavy path at every budget we compared (10, 20
-   and 30% targets). With 40 features at k = 50, where the heavy path is much weaker, routing makes the hybrid worse than the cheap path alone.
-4. **A two-path model.** We describe a spiking path and a heavy path whose symmetric and Hermitian parts are learned
+1. **An equal-input comparison of a spiking network with DeepLOB.** On the same 40 raw features, split and metric, the spiking network
+   leads at k = 10, 20 and 50, against DeepLOB under our training settings and under its authors' recipe. We audit the baseline, separate the effects of metric, window
+   length and training recipe, and report where it falls short of its published score (k = 50).
+2. **A test of how much each model relies on derived features.** Removing the 104 derived features changes the spiking network's macro-F1 by
+   0.003 to 0.034, and the heavy path's by 0.004 to 0.120.
+3. **A controlled study of routing, with conditional results.** We compare a trained gate, cheap-path confidence, rolling volatility, a
+   fitted benefit model, random routing and a label-aware oracle, with thresholds fixed on validation data, five seeds, three
+   horizons and two input sets. Confidence beats random routing in all 45 combinations of seed, routing fraction and horizon with 144 features,
+   and in 40 of 45 with 40 features.
+4. **Negative results that mark the limits of routing.** The trained gate performs about the same as a volatility rule. The hybrid stays below the
+   always-on heavy path at k = 20 with 144 features, and below the spiking network alone at k = 50 with 40 features.
+5. **A two-path model.** We describe a spiking path and a heavy path whose symmetric and Hermitian parts are learned
    separately and share one matrix-exponential propagator.
-5. **An audited baseline.** We trace why a DeepLOB reimplementation can fall well below its published scores, and
-   separate the effects of metric, window length and training recipe.
 
 Section 2 reviews related work. Section 3 describes the model and Section 4 the experimental protocol. Section 5 gives
 results, Section 6 discusses them, Section 7 lists limitations and Section 8 concludes.
@@ -106,7 +107,8 @@ high forecasting scores need not give usable trading signals. We therefore limit
 claim about trading.
 
 Some later models report higher F1 on FI-2010 than ours does, notably those of Berti and Kasneci (2025). We have not rerun
-them under our protocol, and we do not claim state-of-the-art accuracy. Our subject is routing between two given models.
+them under our protocol, and we do not claim state-of-the-art accuracy. Our claims concern the comparison with DeepLOB under one protocol, and routing between two given
+models.
 
 ### 2.2 Spiking neural networks
 
@@ -341,9 +343,45 @@ seeds agree.
 
 ## 5. Results
 
-### 5.1 Predictive performance
+### 5.1 The spiking network against DeepLOB on equal inputs
 
-**Table 1.** Test macro-F1 on FI-2010 with each model's own inputs: 40 features for DeepLOB, 144 for the others. Means with 95%
+**Table 1.** Test macro-F1 on FI-2010 when every model receives the same 40 raw order-book features. Means with 95% intervals across five
+seeds (three seeds for the second DeepLOB row).
+
+| 40 raw features | k = 10 | k = 20 | k = 50 |
+|---|---|---|---|
+| LSTM | 0.620 [0.618, 0.623] | 0.543 [0.534, 0.552] | 0.627 [0.618, 0.637] |
+| DeepLOB, 20-record windows, our training settings | 0.721 [0.719, 0.722] | 0.640 [0.636, 0.645] | 0.765 [0.761, 0.768] |
+| DeepLOB, 100-record windows, authors' recipe | 0.725 [0.720, 0.730] | 0.649 [0.640, 0.657] | 0.755 [0.752, 0.758] |
+| Cheap path (spiking network) | 0.785 [0.781, 0.789] | 0.686 [0.684, 0.687] | **0.833** [0.832, 0.834] |
+| Heavy path, always on | 0.798 [0.796, 0.800] | 0.695 [0.691, 0.700] | 0.766 [0.764, 0.769] |
+| Confidence hybrid, 20% target | **0.802** [0.800, 0.804] | **0.699** [0.697, 0.701] | 0.822 [0.821, 0.822] |
+| Realised routed share | 15.1% | 15.1% | 16.1% |
+
+**The spiking network beats DeepLOB at every horizon.** With the same 40 features it leads DeepLOB under our
+training settings by 0.064 [0.060, 0.068], 0.045 [0.042, 0.049] and 0.068 [0.064, 0.073] at k = 10, 20 and 50 (Table 1). DeepLOB with its authors'
+recipe and 100-record windows scores higher than under our settings at k = 10 and k = 20 but lower at k = 50. Against this version the spiking network leads by 0.060,
+0.037 and 0.078. The lead in accuracy is smaller at k = 20: 0.758 [0.755, 0.761] for the spiking network against 0.751 [0.749, 0.753] for the
+authors' recipe. At k = 10 and k = 50 the accuracies are 0.853 and 0.847 against 0.835 and 0.774.
+The spiking classifier is also much smaller: about 9,500 trainable parameters with 40 features, against 143,907 for DeepLOB.
+
+**Is the DeepLOB baseline sound?** Our DeepLOB macro-F1 at k = 10 is well below the F1 of 83.40% reported by Zhang et al.
+(2019). Most of the gap is the metric. Their recall equals their accuracy in every row, which holds only for
+support-weighted averages, so their F1 is weighted. With the authors' notebook recipe, our weighted F1 at k = 10 is 0.825
+against their 0.834, and our accuracy is 0.835 against 0.845. At k = 20 our weighted F1 is 0.733 against their 0.728. At k = 50 it is
+0.773 against their 0.804, a gap of 0.031 that we have not explained. Our lead at k = 50 should be read with
+this in mind. The spiking network is 0.078 above this DeepLOB there in macro-F1, which is more than the shortfall, but the two figures use different averages and cannot be compared directly. In an earlier check, on a different training/validation split,
+lengthening the window from 20 to 100 records changed macro-F1 by only 0.002. As a check of the implementation, a port of the authors' full notebook protocol reached accuracy 0.753 on one seed,
+against 0.736 in the notebook's saved output; that run uses the 100-event horizon, which we do not report elsewhere. The
+learning rate stated in the original paper, applied to the architecture as its text describes it, did not train in either
+of our two attempts. The full audit is in `results_fi2010_draft.md`, Section 5.2.
+
+**The heavy path does not always beat DeepLOB.** It leads DeepLOB under our settings by 0.077 [0.075, 0.080]
+at k = 10 and 0.055 [0.048, 0.062] at k = 20. At k = 50 the two are level: the difference is 0.002 [−0.002, 0.006].
+
+**What the derived features add.** Table 1b gives the results when our paths and the LSTM receive all 144 features, and Table 2 the accuracies.
+
+**Table 1b.** Test macro-F1 with each model's own inputs: 40 features for DeepLOB, 144 for the others. Means with 95%
 intervals across five seeds (three seeds for the second DeepLOB row).
 
 | | k = 10 | k = 20 | k = 50 |
@@ -356,39 +394,14 @@ intervals across five seeds (three seeds for the second DeepLOB row).
 | Confidence hybrid, 20% target | **0.806** [0.805, 0.807] | 0.764 [0.761, 0.768] | **0.843** [0.842, 0.845] |
 | Realised routed share | 14.9% | 15.6% | 16.7% |
 
-Both paths beat the LSTM and DeepLOB under our training settings at every horizon. The spiking network alone leads this DeepLOB by
-0.068 [0.066, 0.071], 0.083 [0.071, 0.095] and 0.069 [0.066, 0.072] at k = 10, 20 and 50. With the authors'
-recipe and 100-record windows, DeepLOB scores higher at k = 10 and k = 20 (0.725 and 0.649) but lower at k = 50 (0.755). At every horizon
-the better of the two DeepLOB versions stays more than 0.06 below the spiking network and more than 0.05 below the heavy path.
+Both paths beat the LSTM and both DeepLOB versions at every horizon here too, but this comparison does not use equal inputs.
+Removing the 104 derived features costs the spiking network 0.003, 0.034 and 0.003 at k = 10, 20 and 50. It costs the heavy path 0.004, 0.120
+and 0.056, and the LSTM 0.114, 0.140 and 0.087. We did not tune the LSTM, so its drop says little about LSTMs in general.
 
-**Table 1b.** Test macro-F1 when every model receives the same 40 raw order-book features. Means with 95% intervals across five
-seeds.
+All three models lose most at k = 20, and the heavy path loses far more there than at the other horizons. We have not established why these features help so much at
+this horizon. Until we have, the heavy path's k = 20 result with 144 features is provisional, and we do not credit it to the architecture `[PENDING: check of the derived features at k = 20]`.
 
-| 40 raw features | k = 10 | k = 20 | k = 50 |
-|---|---|---|---|
-| LSTM | 0.620 [0.618, 0.623] | 0.543 [0.534, 0.552] | 0.627 [0.618, 0.637] |
-| DeepLOB, 20-record windows, our training settings | 0.721 [0.719, 0.722] | 0.640 [0.636, 0.645] | 0.765 [0.761, 0.768] |
-| Cheap path | 0.785 [0.781, 0.789] | 0.686 [0.684, 0.687] | **0.833** [0.832, 0.834] |
-| Heavy path, always on | 0.798 [0.796, 0.800] | 0.695 [0.691, 0.700] | 0.766 [0.764, 0.769] |
-| Confidence hybrid, 20% target | **0.802** [0.800, 0.804] | **0.699** [0.697, 0.701] | 0.822 [0.821, 0.822] |
-| Realised routed share | 15.1% | 15.1% | 16.1% |
-
-**On equal inputs, the spiking network still beats DeepLOB at every horizon.** With the same 40 features it leads DeepLOB under our
-training settings by 0.064 [0.060, 0.068], 0.045 [0.042, 0.049] and 0.068 [0.064, 0.073] at k = 10, 20 and 50 (Table 1b). It also stays ahead of
-DeepLOB with the authors' recipe, which uses the same 40 features (Table 1). The heavy path leads DeepLOB under our settings by 0.077 [0.075, 0.080]
-at k = 10 and 0.055 [0.048, 0.062] at k = 20. At k = 50 the two are level: the difference is 0.002 [−0.002, 0.006].
-
-**The heavy path depends much more on the extra features than the spiking network does.** Removing the 104 derived features costs the
-spiking network 0.003, 0.034 and 0.003 at k = 10, 20 and 50. It costs the heavy path 0.004, 0.120 and 0.056. The heavy path's large win at
-k = 20 therefore comes mostly from what it does with those features, and we do not credit it to the architecture alone. The LSTM loses most, 0.114, 0.140 and
-0.087. We did not tune the LSTM, so this drop says little about LSTMs in general.
-
-**The relation between our two paths changes with the horizon and the inputs.** With 144 features the heavy path leads by 0.0136 [0.0105,
-0.0168] at k = 10 and by 0.0965 [0.0917, 0.1014] at k = 20, and the cheap path leads by 0.0145 [0.0124, 0.0166] at k = 50. With 40 features the heavy
-path's lead is 0.0130 [0.0071, 0.0190] at k = 10 and only 0.0092 [0.0048, 0.0136] at k = 20, and at k = 50 the cheap path leads by 0.0670
-[0.0639, 0.0701].
-
-**Table 2.** Test accuracy for the same predictors and inputs as Table 1.
+**Table 2.** Test accuracy for the same predictors and inputs as Table 1b.
 
 | | k = 10 | k = 20 | k = 50 |
 |---|---|---|---|
@@ -399,15 +412,10 @@ path's lead is 0.0130 [0.0071, 0.0190] at k = 10 and only 0.0092 [0.0048, 0.0136
 | Heavy path, always on | 0.864 [0.861, 0.868] | **0.857** [0.854, 0.860] | 0.840 [0.837, 0.843] |
 | Confidence hybrid, 20% target | **0.868** [0.866, 0.871] | 0.819 [0.817, 0.822] | **0.857** [0.856, 0.859] |
 
-**Is the DeepLOB baseline sound?** Our DeepLOB macro-F1 at k = 10 is well below the F1 of 83.40% reported by Zhang et al.
-(2019). Most of the gap is the metric. Their recall equals their accuracy in every row, which holds only for
-support-weighted averages, so their F1 is weighted. With the authors' notebook recipe, our weighted F1 at k = 10 is 0.825
-against their 0.834, and our accuracy is 0.835 against 0.845. At k = 20 our weighted F1 is 0.733 against their 0.728. At k = 50 it is
-0.773 against their 0.804, a gap of 0.031 that we have not explained. In an earlier check, on a different training/validation split,
-lengthening the window from 20 to 100 records changed macro-F1 by only 0.002. As a check of the implementation, a port of the authors' full notebook protocol reached accuracy 0.753 on one seed,
-against 0.736 in the notebook's saved output; that run uses the 100-event horizon, which we do not report elsewhere. The
-learning rate stated in the original paper, applied to the architecture as its text describes it, did not train in either
-of our two attempts. The full audit is in `results_fi2010_draft.md`, Section 5.2.
+**The relation between our two paths changes with the horizon and the inputs.** With 144 features the heavy path leads by 0.0136 [0.0105,
+0.0168] at k = 10 and by 0.0965 [0.0917, 0.1014] at k = 20, and the cheap path leads by 0.0145 [0.0124, 0.0166] at k = 50. With 40 features the heavy
+path's lead is 0.0130 [0.0071, 0.0190] at k = 10 and only 0.0092 [0.0048, 0.0136] at k = 20, and at k = 50 the cheap path leads by 0.0670
+[0.0639, 0.0701].
 
 ### 5.2 Which signal should route?
 
@@ -480,7 +488,7 @@ The answer depends on the horizon and on the inputs. We take the 144-feature res
 - **k = 10: yes, by a small margin.** With 7.3% of windows routed the hybrid is slightly below the always-on heavy path or level
   with it (−0.0024 [−0.0050, +0.0001]; significantly below in two of five seeds). With 14.9% routed it is ahead by 0.0036
   [0.0023, 0.0050], and with 22.7% by 0.0052 [0.0043, 0.0062]. Both gains are significant in all five seeds.
-- **k = 20: no.** The heavy path is much stronger: only it is correct on 11.7% of windows, against 4.5% for the cheap path. At a 20%
+- **k = 20: no** (subject to the open check in Section 5.1). The heavy path is much stronger: only it is correct on 11.7% of windows, against 4.5% for the cheap path. At a 20%
   target (15.6% routed) the hybrid gains 0.045 over the cheap path, about half of the gap between the paths, and stays 0.0514 [0.0477,
   0.0551] below the heavy path. At a 30% target it is still 0.0358 [0.0330, 0.0386] below. At this horizon routing trades accuracy for
   computation.
@@ -524,38 +532,44 @@ hardware, where most computation is triggered by spikes.
 That assumption drives the result. Executed densely, the heavy path needs 0.84 M multiply-accumulates and the cheap path
 0.46 M, a ratio of only 1.8. Skipping the heavy path then saves little, because the cheap path still runs on every window.
 
-**Measured latency.** We timed all models on one laptop (14 CPU threads, RTX 3060 Laptop GPU) with the k = 10 weights of one
-seed (the baselines use untrained weights, which do not affect timing), in two separate runs. Times include copying the window to the device, spike encoding and the routing decision. The
-hybrid's threshold was set to route 18% of the 20,000 timed windows; in the one-at-a-time test 18.7% were routed. Both the weights
-and the 18% share come from earlier runs on a different training/validation split. In the final k = 10 runs a 20% target routes 14.9%.
+**Measured latency.** We timed all models on one laptop (14 CPU threads, RTX 3060 Laptop GPU) with the final k = 10 weights of one
+seed and 144 features (the baselines use untrained weights, which do not affect timing), in two separate runs. Times include copying the window to the device,
+spike encoding and the routing decision. The hybrid's threshold was set to route 15% of the 20,000 timed windows, close to its realised share
+on the test days. In the one-at-a-time test 14.7% (CPU) and 14.8% (GPU) were routed.
 
 **Table 5.** Wall-clock time, run 1 / run 2. One at a time: mean over 2,000 windows. Batched: median over 20 repetitions of
 processing 20,000 windows in batches of 1,024.
 
 | | CPU, one at a time (ms) | CPU, batched (s) | GPU, one at a time (ms) | GPU, batched (s) |
 |---|---|---|---|---|
-| LSTM | 1.15 / 0.44 | 0.190 / 0.197 | 0.76 / 0.62 | 0.054 / 0.062 |
-| DeepLOB, 20-record windows | 6.76 / 1.71 | 1.520 / 1.622 | 4.29 / 3.18 | 0.205 / 0.227 |
-| Cheap path | 2.28 / 2.01 | 0.370 / 0.431 | 11.57 / 8.53 | 0.212 / 0.239 |
-| Heavy path, always on | 4.24 / 3.57 | 0.348 / 0.451 | 15.99 / 11.13 | 0.253 / 0.311 |
-| Confidence hybrid, 18% routed | 3.10 / 2.63 | 0.487 / 0.581 | 14.96 / 10.95 | 0.458 / 0.548 |
+| LSTM | 0.43 / 0.35 | 0.189 / 0.184 | 0.67 / 0.58 | 0.049 / 0.047 |
+| DeepLOB, 20-record windows | 1.64 / 1.36 | 1.401 / 1.321 | 3.32 / 2.85 | 0.203 / 0.195 |
+| Cheap path | 1.99 / 1.75 | 0.336 / 0.325 | 9.03 / 7.94 | 0.203 / 0.200 |
+| Heavy path, always on | 3.60 / 3.13 | 0.334 / 0.323 | 12.54 / 10.61 | 0.249 / 0.244 |
+| Confidence hybrid, 15% routed | 2.50 / 2.23 | 0.460 / 0.452 | 11.12 / 9.77 | 0.445 / 0.432 |
 
-Routing reduces latency in only one of the four settings. When windows arrive one at a time on the CPU, the hybrid's mean
-latency is about 1.4 times lower than the heavy path's (1.37 and 1.36 in the two runs). On the GPU the two are roughly level
-(1.07 and 1.02). In batches the hybrid is *slower* than the heavy path, by about 1.5 times on the CPU and 1.8 times on the GPU
-(median of the ratios within each repetition). The reason is that the spiking network is not cheap on these processors: in CPU
-batches it takes about as long as the heavy path, and the hybrid always pays for it.
+**The spiking network is not generally faster than DeepLOB.** One window at a time it is slower, by about 1.2 to 1.3 times on the CPU and 2.7 to 2.8 times on the
+GPU. In CPU batches it is about four times faster, and in GPU batches the two are level. The LSTM is the fastest model in every setting. Our models are more
+accurate than the LSTM (Table 1), but not faster.
 
-Tail latency does not improve either. The hybrid's 99th percentile on the CPU, one window at a time, was 13.25 ms against 14.63
-ms for the heavy path in run 1, and 7.01 ms against 6.01 ms in run 2.
+**Routing lowers mean latency only for single windows.** When windows arrive one at a time, the hybrid's mean latency is about 1.4 times lower than the
+heavy path's on the CPU (1.44 and 1.41 in the two runs) and about 1.1 times lower on the GPU (1.13 and 1.09). In batches the hybrid is *slower* than the heavy
+path, by about 1.4 times on the CPU and 1.8 times on the GPU (from the median of the ratios within each repetition). The spiking network is not cheap on
+these processors: in CPU batches it takes about as long as the heavy path, and the hybrid always pays for it.
 
-**The LSTM has lower mean and median times than all of our models in every setting.** Our models are more accurate than it
-(Table 1), but not faster. DeepLOB is the slowest model in CPU batches and faster than our paths on the GPU. Its CPU mean in
-run 1 is inflated by outliers. Absolute times vary between runs, so ratios within a run are more reliable.
+Tail latency does not improve. On the CPU, one window at a time, the hybrid's 99th percentile was 6.80 ms against 6.25 ms for the heavy path in
+run 1, and 5.48 ms against 4.12 ms in run 2. Run 1 was slower than run 2 on single windows, and other work was running on the laptop during part of it, so
+ratios within a run are more reliable than absolute times.
 
 ---
 
 ## 6. Discussion
+
+**What does the comparison with DeepLOB show?** On one benchmark, with equal inputs, split and metric, a small spiking network is a stronger
+predictor than our DeepLOB runs at all three horizons and under two training recipes. Three limits apply. Our DeepLOB falls 0.031 short of its published
+weighted F1 at k = 50, so the size of the lead at that horizon is less certain than its interval suggests. The authors' recipe was run with three seeds. And newer
+models report higher scores than DeepLOB, so this is not a claim about the best available model. The result also does not show that spiking itself is the cause, because we did not compare with a
+non-spiking network of equal size.
 
 **Why can a hybrid beat its better path?** The two paths make different errors. With 144 features at k = 10 and k = 50, where the cheap path is confident, keeping its
 answer is more often right than replacing it. Where it is unsure, the heavy path is more often right. Confidence separates
@@ -563,7 +577,7 @@ these cases well enough to gain from both. At k = 50 the heavy path is the weake
 windows where the cheap path is unsure. Deferral therefore does not need a second model that is better everywhere, only
 one that is better where it is called.
 
-**When does routing fail?** It fails in two ways, at opposite ends. With 144 features at k = 20, the gap between the paths is seven times
+**When does routing fail?** Its value is conditional. It fails in two ways, at opposite ends. With 144 features at k = 20, the gap between the paths is seven times
 larger than at k = 10, and the heavy path is often right even where the cheap path is confident. A small routing budget cannot recover
 all of these windows. With 40 features at the same horizon the gap almost closes, and the hybrid is level with the heavy path or slightly ahead. With 40 features at
 k = 50 the heavy path is too weak: windows sent to it are more often spoiled than corrected. In both cases the oracle shows that enough
@@ -586,15 +600,14 @@ short and learned deferral helps.
 **What do the model's components contribute?** The experiments support the two-path design and its routing. They do not show
 which part of either path produces its accuracy. We ran no ablation of the consistency penalties, the complex state or the
 generator's structure, and did not compare the spiking network with a non-spiking network of equal size. We therefore credit
-no gain to the physics-informed or quantum-inspired parts, or to spiking as such. The 40-feature test does settle
-two points about inputs. The spiking network's lead over DeepLOB is not due to the extra features. The heavy path's large advantage at k = 20 mostly is.
+no gain to the physics-informed or quantum-inspired parts, or to spiking as such. The 40-feature test does settle one point
+about inputs: the spiking network's lead over DeepLOB is not due to the derived features.
 
-**What is the practical meaning?** On event-driven hardware, under the stated cost model, the hybrid would need about a sixth of
-the heavy path's energy. With 144 features it would also be more accurate than the heavy path at k = 10 and k = 50, but clearly less accurate at k = 20. At
-k = 50 the spiking network alone is the cheaper option, and routing adds 0.007 macro-F1 to it;
-with 40 features routing only lowers its score. On
-ordinary processors the case for routing rests mainly on these accuracy gains, which are small. The only latency benefit we
-measured is a modest one, for single windows on a CPU, and an LSTM is faster still. These are classification results. They ignore
+**What is the practical meaning?** The spiking network alone is the natural starting point. It beats our DeepLOB runs from raw order-book features, and under the stated
+cost model with 144 features it needs about a hundredth of the heavy path's energy on event-driven hardware. A second model is worth adding only under some conditions.
+The hybrid would need about a sixth of the heavy path's energy, and at a 20% target it improves on the spiking network in five of six settings, by
+0.007 to 0.045. With 40 features at k = 50 it only lowers the score. On ordinary processors the case for routing rests mainly on these accuracy gains. The only latency benefit we
+measured is for single windows, and an LSTM is faster still. These are classification results. They ignore
 transaction costs, latency and execution, and say nothing about profit.
 
 ---
@@ -605,8 +618,12 @@ transaction costs, latency and execution, and say nothing about profit.
   on it lose much of their performance elsewhere. We do not claim that the pattern across horizons transfers.
 - **Reconstructed segment boundaries.** The public training file does not mark stocks or days. Our split relies on boundaries
   recovered by matching it to the dataset's one-day files.
-- **Unequal inputs.** In the main tables our paths and the LSTM use 144 features, while DeepLOB uses 40. The equal-input test
-  (Table 1b) removes this difference. The energy and latency figures cover the 144-feature models only.
+- **Unequal inputs in the 144-feature results.** In Table 1b and Table 2 our paths and the LSTM use 144 features, while DeepLOB uses 40. The equal-input test
+  (Table 1) removes this difference, and our main claim rests on it. The energy and latency figures cover the 144-feature models only.
+- **DeepLOB below its published score at k = 50.** With the authors' recipe our weighted F1 is 0.773 against 0.804. We have not explained the
+  gap.
+- **An unexplained result at k = 20.** The derived features help the heavy path far more at k = 20 than at the other horizons. We have not
+  established the cause `[PENDING: check of the derived features at k = 20]`.
 - **Few baselines.** We compare against an LSTM and DeepLOB only, and we did not tune the LSTM. Newer models report higher scores on FI-2010, and we have not
   run them.
 - **No component ablations.** See Section 6. A further missing comparison is an ensemble that always runs both paths and
@@ -621,24 +638,23 @@ transaction costs, latency and execution, and say nothing about profit.
 - **Estimated cost.** Energy figures are operation counts under an assumed cost model. We have no measurement on neuromorphic
   hardware.
 - **Narrow latency test.** Latency was measured on one laptop, with one set of weights, and other programs were active during
-  part of the timing. Absolute times differed between the two runs by up to about 30% for our models, and by more for the
-  baselines.
+  part of run 1. Single-window times differed between the two runs by up to about 18% for our models and 25% for the baselines.
 - **One gate objective.** The weak result for the trained gate covers one objective and one gate design.
 
 ---
 
 ## 8. Conclusion
 
-We asked when an expensive order-book model should run, given a cheap spiking network that always does. On FI-2010 the best
-signal we tested at small routing budgets was usually the spiking network's own confidence. It beat random routing in five of six
-combinations of horizon and input set, at every routing fraction and seed. Whether routing was worthwhile depended on how the two models compared. With 144 features and 15
-to 17% of windows routed, the hybrid was more accurate than the heavy model alone at k = 10, by a small margin, and at k = 50, where the
-spiking network alone was already ahead. At k = 20 the heavy model was much stronger and the hybrid fell short of it, but most of that strength
-depended on the 104 derived features. With 40 raw features at k = 50 the heavy model was much weaker, and routing lowered accuracy.
-A gate trained inside the architecture performed about the same as a volatility rule.
+We compared a small spiking network with DeepLOB on FI-2010, using the same raw features, split and metric. The spiking network scored higher at all
+three horizons, by 0.045 to 0.068 in macro-F1 against DeepLOB under our training settings, and it also led DeepLOB with its authors' recipe. At k = 50 that
+DeepLOB remains below its published weighted F1, so the lead there is over our runs and not over the published model.
 
-Two conclusions follow. First, a simple confidence rule should be the baseline for any learned router in this setting, although it is
-not always the best one. Second, the gap between the two models on validation data is a useful first check of whether to route at all. Whether these
+A heavier second model helped only under some conditions. At a 20% target, routing by the spiking network's confidence improved on the spiking network in five of six combinations
+of horizon and input set, and lowered its score in the sixth, at k = 50 with 40 features, where the heavy model was much weaker. The
+hybrid could not match the heavy model at k = 20 with 144 features, a result whose cause is still open. A gate trained inside the architecture performed about the same as a volatility rule.
+
+Two practical conclusions follow. First, the spiking network alone is a strong baseline on this benchmark and should be reported as such. Second, whether to
+add a second model should be decided on validation data, by comparing the two models first, with the confidence rule as the default router. Whether these
 findings hold on other markets, and whether the estimated energy saving survives measurement, remain open.
 
 ---
