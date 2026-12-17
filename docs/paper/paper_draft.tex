@@ -320,7 +320,7 @@ is macro-F1, the unweighted mean of the three class F1 scores. We also report ac
 \paragraph{Baselines.} We reimplemented an LSTM with 64 units and DeepLOB \citep{zhang2019}. Both use the same split and
 20-record windows. Their budget is up to 300 epochs, equal to our three stages combined, with early stopping on validation
 macro-F1. We also trained DeepLOB with 100-record windows and the recipe in the authors' TensorFlow notebook, with three
-seeds per horizon ($k = 10$ complete) \pending{authors' recipe, k = 20 and 50}. The LSTM and both our paths receive all 144 features. DeepLOB receives the 40 raw price and volume
+seeds per horizon. The longer window leaves about 1\% fewer test windows. The LSTM and both our paths receive all 144 features. DeepLOB receives the 40 raw price and volume
 features it was designed for. To separate the effect of the inputs from that of the models, we also train our models and the LSTM on those 40
 features with five seeds. This test is complete at $k = 10$ \pending{40-feature test, k = 20 and 50}. No model, ours or a baseline, received a systematic
 hyper-parameter search.
@@ -354,7 +354,7 @@ intervals across five seeds (three seeds for the second DeepLOB row).}
 \midrule
 LSTM & 0.735 [0.727, 0.743] & 0.683 [0.680, 0.686] & 0.715 [0.708, 0.722] \\
 DeepLOB, 20-record windows, our training settings & 0.720 [0.717, 0.723] & 0.637 [0.629, 0.644] & 0.767 [0.766, 0.769] \\
-DeepLOB, 100-record windows, authors' recipe & 0.725 [0.720, 0.730] & \pendingcell{} & \pendingcell{} \\
+DeepLOB, 100-record windows, authors' recipe & 0.725 [0.720, 0.730] & 0.649 [0.640, 0.657] & 0.755 [0.752, 0.758] \\
 Cheap path (spiking network) & 0.788 [0.786, 0.791] & 0.719 [0.714, 0.724] & 0.836 [0.835, 0.838] \\
 Heavy path, always on & 0.802 [0.800, 0.804] & \textbf{0.816} [0.812, 0.819] & 0.822 [0.819, 0.824] \\
 Confidence hybrid, 20\% target & \textbf{0.806} [0.805, 0.807] & 0.764 [0.761, 0.768] & \textbf{0.843} [0.842, 0.845] \\
@@ -365,8 +365,9 @@ Realised routed share & 14.9\% & 15.6\% & 16.7\% \\
 \end{table}
 
 Both paths beat the LSTM and DeepLOB under our training settings at every horizon. The spiking network alone leads this DeepLOB by
-0.068 [0.066, 0.071], 0.083 [0.071, 0.095] and 0.069 [0.066, 0.072] at $k = 10$, 20 and 50. At $k = 10$ the authors' recipe raises
-DeepLOB to 0.725, still well below both our paths \pending{authors' recipe, k = 20 and 50}.
+0.068 [0.066, 0.071], 0.083 [0.071, 0.095] and 0.069 [0.066, 0.072] at $k = 10$, 20 and 50. With the authors'
+recipe and 100-record windows, DeepLOB scores higher at $k = 10$ and $k = 20$ (0.725 and 0.649) but lower at $k = 50$ (0.755). At every horizon
+the better of the two DeepLOB versions stays more than 0.06 below the spiking network and more than 0.05 below the heavy path.
 
 \begin{table}[tbp]
 \centering
@@ -391,7 +392,7 @@ Realised routed share & 15.1\% & \pendingcell{} & \pendingcell{} \\
 \end{table}
 
 \paragraph{At $k = 10$, the lead over DeepLOB does not come from the extra inputs.} On the same 40 features, the spiking network still leads
-DeepLOB by 0.064 [0.060, 0.068], and both our paths lose less than 0.005 compared with 144 features (Table~\ref{tab:raw40}). The LSTM loses far
+DeepLOB under our training settings by 0.064 [0.060, 0.068], and both our paths lose less than 0.005 compared with 144 features (Table~\ref{tab:raw40}). The LSTM loses far
 more, 0.114. We did not tune the LSTM, so this drop says little about LSTMs in general. At
 $k = 20$ and $k = 50$ we cannot yet separate inputs from models \pending{40-feature test, k = 20 and 50}.
 
@@ -411,7 +412,7 @@ The relation between our two paths changes with the horizon. The heavy path lead
 \midrule
 LSTM & 0.819 [0.812, 0.827] & 0.741 [0.737, 0.745] & 0.732 [0.724, 0.739] \\
 DeepLOB, 20-record windows, our training settings & 0.807 [0.803, 0.811] & 0.711 [0.700, 0.722] & 0.786 [0.784, 0.788] \\
-DeepLOB, 100-record windows, authors' recipe & 0.835 [0.833, 0.838] & \pendingcell{} & \pendingcell{} \\
+DeepLOB, 100-record windows, authors' recipe & 0.835 [0.833, 0.838] & 0.751 [0.749, 0.753] & 0.774 [0.769, 0.779] \\
 Cheap path & 0.858 [0.854, 0.861] & 0.785 [0.781, 0.789] & 0.850 [0.848, 0.852] \\
 Heavy path, always on & 0.864 [0.861, 0.868] & \textbf{0.857} [0.854, 0.860] & 0.840 [0.837, 0.843] \\
 Confidence hybrid, 20\% target & \textbf{0.868} [0.866, 0.871] & 0.819 [0.817, 0.822] & \textbf{0.857} [0.856, 0.859] \\
@@ -421,8 +422,9 @@ Confidence hybrid, 20\% target & \textbf{0.868} [0.866, 0.871] & 0.819 [0.817, 0
 \end{table}
 
 \paragraph{Is the DeepLOB baseline sound?} Our DeepLOB macro-F1 at $k = 10$ is well below the F1 of 83.40\% reported by \citet{zhang2019}. Most of the gap is the metric. Their recall equals their accuracy in every row, which holds only for
-support-weighted averages, so their F1 is weighted. With the authors' notebook recipe, our weighted F1 is 0.825
-against their 0.834, and our accuracy is 0.835 against 0.845. In an earlier check, on a different training/validation split,
+support-weighted averages, so their F1 is weighted. With the authors' notebook recipe, our weighted F1 at $k = 10$ is 0.825
+against their 0.834, and our accuracy is 0.835 against 0.845. At $k = 20$ our weighted F1 is 0.733 against their 0.728. At $k = 50$ it is
+0.773 against their 0.804, a gap of 0.031 that we have not explained. In an earlier check, on a different training/validation split,
 lengthening the window from 20 to 100 records changed macro-F1 by only 0.002. As a check of the implementation, a port of the authors' full notebook protocol reached accuracy 0.753 on one seed,
 against 0.736 in the notebook's saved output; that run uses the 100-event horizon, which we do not report elsewhere. The
 learning rate stated in the original paper, applied to the architecture as its text describes it, did not train in either
