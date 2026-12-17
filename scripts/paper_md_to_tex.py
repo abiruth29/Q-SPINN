@@ -48,7 +48,7 @@ def key(n,y):
     n=n.split(' et al')[0].split(' and ')[0].strip(); k=keys[(n,y)]; used.add(k); return k
 NAME=r"[A-Z][\w-]+(?:-[A-Z]\w+)?(?:\s+et\s+al\.|\s+and\s+[A-Z][\w-]+)?"
 # ---------- inline
-TAB={'1':'tab:main','1b':'tab:raw40','2':'tab:acc','3':'tab:routing','4':'tab:energy','5':'tab:latency'}
+TAB={'1':'tab:main','1b':'tab:raw40','2':'tab:acc','3':'tab:routing','3b':'tab:routing40','4':'tab:energy','5':'tab:latency'}
 FIG={'1':'fig:curves','2':'fig:hybrid'}
 def inline(t):
     st=[]
@@ -67,7 +67,7 @@ def inline(t):
     t=re.sub(r'\(([^()]*?\d{4})\)',par,t)
     t=re.sub(r'('+NAME+r')\s+\((\d{4})\)',lambda m:keep('\\citet{'+key(' '.join(m.group(1).split()),m.group(2))+'}'),t)
     t=re.sub(r'Section\s+(\d(?:\.\d)?)',lambda m:keep('Section~\\ref{sec:'+m.group(1)+'}'),t)
-    t=re.sub(r'(?<!\*)Table\s+(1b|\d)',lambda m:keep('Table~\\ref{'+TAB[m.group(1)]+'}'),t)
+    t=re.sub(r'(?<!\*)Table\s+(1b|3b|\d)',lambda m:keep('Table~\\ref{'+TAB[m.group(1)]+'}'),t)
     t=re.sub(r'(?<!\*)Figure\s+(\d)',lambda m:keep('Figure~\\ref{'+FIG[m.group(1)]+'}'),t)
     t=re.sub(r'\bk = (\d+)',lambda m:keep('$k = '+m.group(1)+'$'),t)
     t=re.sub(r'\bk(?= records)',lambda m:keep('$k$'),t)
@@ -117,7 +117,7 @@ while i<n:
             i+=1
         out.append('\\begin{%s}\n'%env+'\n'.join('  \\item '+inline(x) for x in items)+'\n\\end{%s}'%env); continue
     t,i=para(i)
-    q=re.match(r'\*\*Table (1b|\d)\.\*\* (.*)',t,re.S)
+    q=re.match(r'\*\*Table (1b|3b|\d)\.\*\* (.*)',t,re.S)
     if q: cap=(q.group(1),inline(q.group(2))); continue
     if t.startswith('>'): out.append('\\begin{quote}\n'+inline(re.sub(r'(?m)^> ?','',t))+'\n\\end{quote}'); continue
     t=inline(appendixfix(t)).replace('\\% TODO','% TODO').replace('results\\_fi2010\\_draft','results_fi2010_draft')
