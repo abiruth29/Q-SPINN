@@ -33,7 +33,7 @@ Models that predict short-term price moves from limit order books are usually ru
 many inputs are easy. We study a two-path model, Q-SPINN, in which a small spiking neural network processes every input
 window and a heavier physics-informed model, with a quantum-inspired parameterisation, is called only on selected
 windows. The question is which signal should select them. On the public FI-2010 benchmark, with five training seeds at
-each of three prediction horizons, routing the windows on which the spiking network is least confident beats random routing at the
+each of three prediction horizons and all 144 input features, routing the windows on which the spiking network is least confident beats random routing at the
 same rate for every horizon, seed and routing fraction tested. Whether the hybrid also beats the heavy model run on every window
 depends on the horizon. With 15 to 17\% of windows routed, it gains 0.0036 in macro-F1 at $k = 10$ (95\% interval 0.0023 to 0.0050) and
 0.022 at $k = 50$ (0.019 to 0.024), where the spiking network alone already beats the heavy model and the hybrid adds 0.007 to it. At $k = 20$
@@ -79,7 +79,7 @@ that works is simpler: the spiking network's own confidence. This paper reports 
 volatility, a fitted benefit model, random routing and a label-aware oracle. All use thresholds fixed on validation
 data, five seeds and three horizons.
   \item \textbf{A simple signal that works.} Routing by spiking-network confidence beats random routing in all 45 combinations of seed,
-routing fraction and horizon. With 15 to 17\% of windows routed it beats the always-on heavy path at $k = 10$, by a small margin,
+routing fraction and horizon with the full 144 input features. With 15 to 17\% of windows routed it beats the always-on heavy path at $k = 10$, by a small margin,
 and at $k = 50$.
   \item \textbf{Two negative results.} The trained gate performs about the same as a volatility rule, and at $k = 50$ both are worse than random
 routing. At $k = 20$, where the heavy path is much stronger than the cheap one, the hybrid stays below the always-on heavy path at
@@ -448,7 +448,7 @@ gain, $+$0.0043 [$+$0.0031, $+$0.0054] at a 20\% target, significant in all five
 $-$0.0048 at $k = 10$, 20 and 50, close to the gate's $+$0.0000, $+$0.0028 and $-$0.0048. With 40 features at $k = 10$ it gains $+$0.0037, against
 $+$0.0043 for the gate. This fits the gate's training target, which is partly a volatility flag.
 
-\paragraph{The spiking network's confidence works.} It beats random routing at every horizon, for every target fraction (5, 10 and 20\%) and in
+\paragraph{The spiking network's confidence works.} With 144 features it beats random routing at every horizon, for every target fraction (5, 10 and 20\%) and in
 every seed: 45 of 45 comparisons are significant. With 40 features at $k = 10$, all 15 further comparisons are significant too.
 
 \paragraph{Confidence is best at small budgets, not at every budget.} The benefit head also beats random routing in all of these comparisons. At
@@ -597,7 +597,7 @@ these cases well enough to gain from both. At $k = 50$ the heavy path is the wea
 windows where the cheap path is unsure. Deferral therefore does not need a second model that is better everywhere, only
 one that is better where it is called.
 
-\paragraph{Why does it fail at $k = 20$?} The gap between the paths is seven times larger there than at $k = 10$, and the heavy path is often
+\paragraph{Why does it fail at $k = 20$?} With 144 features, the gap between the paths is seven times larger there than at $k = 10$, and the heavy path is often
 right even where the cheap path is confident. A small routing budget cannot recover all of these windows. The oracle shows
 that enough complementary windows exist, so what is missing is a better signal. A practical rule follows: compare the two
 paths on validation data first. If the expensive model wins by a wide margin, a confidence cascade reduces cost but will not
@@ -658,8 +658,8 @@ baselines.
 \label{sec:8}
 
 We asked when an expensive order-book model should run, given a cheap spiking network that always does. On FI-2010 the best
-signal we tested at small routing budgets was the spiking network's own confidence. It beat random routing at every horizon, routing
-fraction and seed. With 15 to 17\% of windows routed, the hybrid was more accurate than the heavy model alone at $k = 10$, by a small
+signal we tested at small routing budgets was the spiking network's own confidence. With all 144
+input features it beat random routing at every horizon, routing fraction and seed. With 15 to 17\% of windows routed, the hybrid was more accurate than the heavy model alone at $k = 10$, by a small
 margin, and at $k = 50$, where the spiking network alone was already ahead. At $k = 20$, where the heavy model was much stronger, the hybrid
 fell short of it. A gate trained inside the architecture performed about the same as a volatility rule.
 
