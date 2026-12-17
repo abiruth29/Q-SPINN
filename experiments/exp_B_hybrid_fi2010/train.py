@@ -949,7 +949,7 @@ def write_results(ablation_rows, m_full, timestamp, device_name, majority, out_p
 | Property | Value |
 |---|---|
 | Source | FI-2010 NoAuction Z-Score, **Setup 2** (`data/reference/fi2010/fi2010_setup2.parquet`; train days 1-7, test days 8-10; windows never cross stock/day segments) |
-| Features | 144 (10 LOB levels × 4 quantities × 1 stock, + 4 derived) |
+| Features | {N_FEATURES} of the 144 FI-2010 features (the first 40 are the raw order book: 10 levels × price and volume × bid and ask) |
 | Label | `label_k{horizon}` (3-class mid-price direction, {horizon}-tick horizon) |
 | Seed | {seed} |
 | Train | Setup 2 days 1-6 |
