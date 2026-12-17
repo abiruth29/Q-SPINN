@@ -510,7 +510,7 @@ def load_fi2010(log: ExperimentLogger, label_col=LABEL_COL):
 def load_fi2010_setup2(log: ExperimentLogger, label_col=LABEL_COL):
     """Task 07: Setup 2 (train days 1-7, test days 8-10) with stock/day segment ids."""
     from fi2010_setup2 import load_setup2
-    path = ROOT / "data" / "reference" / "fi2010" / "fi2010_setup2.parquet"
+    path = Path(os.environ.get("QSPINN_SETUP2_PATH") or ROOT / "data" / "reference" / "fi2010" / "fi2010_setup2.parquet")
     if not path.exists():
         raise FileNotFoundError(
             f"{path} not found. Build it first:  python procure_fi2010.py --setup2  "
@@ -948,7 +948,7 @@ def write_results(ablation_rows, m_full, timestamp, device_name, majority, out_p
 
 | Property | Value |
 |---|---|
-| Source | FI-2010 NoAuction Z-Score, **Setup 2** (`data/reference/fi2010/fi2010_setup2.parquet`; train days 1-7, test days 8-10; windows never cross stock/day segments) |
+| Source | FI-2010 NoAuction Z-Score, **Setup 2** (`{os.environ.get('QSPINN_SETUP2_PATH') or 'data/reference/fi2010/fi2010_setup2.parquet'}`; train days 1-7, test days 8-10; windows never cross stock/day segments) |
 | Features | {N_FEATURES} of the 144 FI-2010 features (the first 40 are the raw order book: 10 levels × price and volume × bid and ask) |
 | Label | `label_k{horizon}` (3-class mid-price direction, {horizon}-tick horizon) |
 | Seed | {seed} |
