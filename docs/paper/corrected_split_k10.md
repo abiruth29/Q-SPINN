@@ -36,6 +36,14 @@ Gate at its own operating point: rate 0.0305 [0.0193, 0.0418], minus random -0.0
 | benefit_head_valfit | heavy | 0.2 | 0.1794 [0.1584, 0.2004] | -0.00629 [-0.00899, -0.00359] | 0 | 5 |
 | benefit_head_valfit | heavy | 0.3 | 0.2629 [0.2390, 0.2868] | -0.00488 [-0.00773, -0.00203] | 0 | 5 |
 
+Only heavy right: 0.0525 [0.0494, 0.0556]; only cheap right: 0.0459 [0.0412, 0.0505]. Oracle macro-F1 at a 15% target: 0.8667 [0.8628, 0.8706].
+
+Confidence hybrid at a 10% target: macro-F1 0.7996 [0.7974, 0.8018]; minus cheap path 0.0112 [0.0102, 0.0122], positive in 5/5.
+
+Confidence hybrid at a 20% target: macro-F1 0.8057 [0.8047, 0.8068]; minus cheap path 0.0173 [0.0152, 0.0195], positive in 5/5.
+
+Confidence hybrid at a 30% target: macro-F1 0.8074 [0.8060, 0.8087]; minus cheap path 0.0190 [0.0161, 0.0218], positive in 5/5.
+
 Accuracy (mean of per-seed values, which the source rounds to three decimals):
 
 - LSTM baseline: 0.8194 [0.8122, 0.8266]
@@ -105,6 +113,14 @@ Gate at its own operating point: rate 0.0273 [0.0202, 0.0344], minus random 0.00
 | benefit_head_valfit | heavy | 0.1 | 0.0905 [0.0840, 0.0971] | -0.00470 [-0.00900, -0.00039] | 0 | 4 |
 | benefit_head_valfit | heavy | 0.2 | 0.1702 [0.1602, 0.1802] | -0.00044 [-0.00369, 0.00280] | 1 | 2 |
 | benefit_head_valfit | heavy | 0.3 | 0.2413 [0.2286, 0.2540] | 0.00305 [0.00033, 0.00577] | 3 | 0 |
+
+Only heavy right: 0.0477 [0.0427, 0.0526]; only cheap right: 0.0361 [0.0340, 0.0382]. Oracle macro-F1 at a 15% target: 0.8474 [0.8461, 0.8487].
+
+Confidence hybrid at a 10% target: macro-F1 0.7970 [0.7940, 0.8000]; minus cheap path 0.0119 [0.0105, 0.0134], positive in 5/5.
+
+Confidence hybrid at a 20% target: macro-F1 0.8017 [0.7996, 0.8038]; minus cheap path 0.0167 [0.0142, 0.0192], positive in 5/5.
+
+Confidence hybrid at a 30% target: macro-F1 0.8026 [0.8006, 0.8047]; minus cheap path 0.0176 [0.0144, 0.0209], positive in 5/5.
 
 Accuracy (mean of per-seed values, which the source rounds to three decimals):
 

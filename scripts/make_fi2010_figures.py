@@ -3,9 +3,10 @@
 Fig. 1  routing curves: test macro-F1 vs realised routed share, per horizon (mean over 5 seeds).
 Fig. 2  confidence hybrid minus always-on heavy path, per horizon and target fraction (95% CI across seeds).
 
-Usage:  python scripts/make_fi2010_figures.py   ->  docs/paper/figures/fig_*.{png,pdf}
+Usage:  python scripts/make_fi2010_figures.py [data dir, default experiments/exp_B_hybrid_fi2010]   ->  docs/paper/figures/fig_*.{png,pdf}
 """
 import json
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -14,7 +15,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-B = ROOT / "experiments" / "exp_B_hybrid_fi2010"
+B = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "experiments" / "exp_B_hybrid_fi2010"
 OUT = ROOT / "docs" / "paper" / "figures"
 HORIZONS = (10, 20, 50)
 SEEDS = range(5)
