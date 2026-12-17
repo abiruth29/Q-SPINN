@@ -59,6 +59,7 @@ if torch.cuda.is_available():
 
 # ── hyper-parameters ─────────────────────────────────────────────────────────
 N_ASSETS      = 1           # 1 for FI-2010, 3 for Crypto Basket (Phase 3)
+SETUP2_PATH   = os.environ.get("QSPINN_SETUP2_PATH") or "data/reference/fi2010/fi2010_setup2.parquet"
 N_FEATURES    = int(os.environ.get("QSPINN_N_FEATURES", 144))   # 40 = raw order book only (same inputs as DeepLOB)
 PSI_DIM       = 8           # Dimension per asset
 HIDDEN        = 64
@@ -948,7 +949,7 @@ def write_results(ablation_rows, m_full, timestamp, device_name, majority, out_p
 
 | Property | Value |
 |---|---|
-| Source | FI-2010 NoAuction Z-Score, **Setup 2** (`{os.environ.get('QSPINN_SETUP2_PATH') or 'data/reference/fi2010/fi2010_setup2.parquet'}`; train days 1-7, test days 8-10; windows never cross stock/day segments) |
+| Source | FI-2010 NoAuction Z-Score, **Setup 2** (`{SETUP2_PATH}`; train days 1-7, test days 8-10; windows never cross stock/day segments) |
 | Features | {N_FEATURES} of the 144 FI-2010 features (the first 40 are the raw order book: 10 levels × price and volume × bid and ask) |
 | Label | `label_k{horizon}` (3-class mid-price direction, {horizon}-tick horizon) |
 | Seed | {seed} |
