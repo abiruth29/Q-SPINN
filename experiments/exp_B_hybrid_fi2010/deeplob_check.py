@@ -94,7 +94,7 @@ def main():
     def predict(k):
         return logits(k).argmax(1)
 
-    g = torch.Generator().manual_seed(a.seed); t0 = time.time(); best, snap, hist, best_ep = -1, None, [], 0
+    g = torch.Generator().manual_seed(a.seed); t0 = time.time(); best, snap, hist, best_ep = -float("inf"), None, [], 0   # -1 never beat -val_loss once val loss > 1
     Xtr, sttr, _ = S["train"]; ytr_d = ytr.to(dev)
     for ep in range(a.max_epochs):
         model.train(); perm = torch.randperm(len(sttr), generator=g).to(dev)
