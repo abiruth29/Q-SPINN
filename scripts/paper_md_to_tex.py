@@ -48,13 +48,13 @@ def key(n,y):
     n=n.split(' et al')[0].split(' and ')[0].strip(); k=keys[(n,y)]; used.add(k); return k
 NAME=r"[A-Z][\w-]+(?:-[A-Z]\w+)?(?:\s+et\s+al\.|\s+and\s+[A-Z][\w-]+)?"
 # ---------- inline
-TAB={'1':'tab:raw40','1b':'tab:main','2':'tab:acc','3':'tab:routing','3b':'tab:routing40','4':'tab:energy','5':'tab:latency'}
-FIG={'1':'fig:curves','2':'fig:hybrid'}
+TAB={'1':'tab:labels','2':'tab:main','3':'tab:routing','4':'tab:energy','5':'tab:latency','A1':'tab:old40','A2':'tab:old144','A3':'tab:oldacc','A4':'tab:oldrouting','A5':'tab:oldrouting40'}
+FIG={'1':'fig:curves','2':'fig:hybrid','A1':'fig:oldcurves','A2':'fig:oldhybrid'}
 def inline(t):
     st=[]
     def keep(x): st.append(x); return '\x01%d\x02'%(len(st)-1)
     t=re.sub(r'\$([^$]+)\$',lambda m:keep('$'+m.group(1)+'$'),t)
-    t=re.sub(r'`\[PENDING: ([^\]]*)\]`',lambda m:keep('\\pending{'+m.group(1)+'}'),t)
+    t=re.sub(r'`\[PENDING: ([^\]]*)\]`',lambda m:keep('\\pending{'+m.group(1).replace('_','\\_')+'}'),t)
     t=t.replace('[PENDING]',keep('\\pendingcell{}')).replace('`[CITE?]`',keep('\\citecheck{}'))
     t=re.sub(r'`([^`]+)`',lambda m:keep('\\texttt{'+m.group(1).replace('_','\\_')+'}'),t)
     def par(m):
@@ -67,8 +67,8 @@ def inline(t):
     t=re.sub(r'\(([^()]*?\d{4})\)',par,t)
     t=re.sub(r'('+NAME+r')\s+\((\d{4})\)',lambda m:keep('\\citet{'+key(' '.join(m.group(1).split()),m.group(2))+'}'),t)
     t=re.sub(r'Section\s+(\d(?:\.\d)?)',lambda m:keep('Section~\\ref{sec:'+m.group(1)+'}'),t)
-    t=re.sub(r'(?<!\*)Table\s+(1b|3b|\d)',lambda m:keep('Table~\\ref{'+TAB[m.group(1)]+'}'),t)
-    t=re.sub(r'(?<!\*)Figure\s+(\d)',lambda m:keep('Figure~\\ref{'+FIG[m.group(1)]+'}'),t)
+    t=re.sub(r'(?<!\*)Table\s+(A\d|\d)',lambda m:keep('Table~\\ref{'+TAB[m.group(1)]+'}'),t)
+    t=re.sub(r'(?<!\*)Figure\s+(A\d|\d)',lambda m:keep('Figure~\\ref{'+FIG[m.group(1)]+'}'),t)
     t=re.sub(r'\bk = (\d+)',lambda m:keep('$k = '+m.group(1)+'$'),t)
     t=re.sub(r'\bk(?= records)',lambda m:keep('$k$'),t)
     t=re.sub(r'([&%#_])',r'\\\1',t)
@@ -107,7 +107,7 @@ while i<n:
     if l.startswith('!['):
         img=re.search(r'\((.*?)\.png\)',l).group(1); i+=1
         while not L[i].strip(): i+=1
-        t,i=para(i); q=re.match(r'\*\*Figure (\d)\.\*\* (.*)',t,re.S)
+        t,i=para(i); q=re.match(r'\*\*Figure (A\d|\d)\.\*\* (.*)',t,re.S)
         out.append('\\begin{figure}[tbp]\n\\centering\n\\includegraphics[width=\\textwidth]{%s.pdf}\n\\caption{%s}\n\\label{%s}\n\\end{figure}'%(img,inline(q.group(2)),FIG[q.group(1)])); continue
     if re.match(r'(- |\d\. )',l):
         env='itemize' if l.startswith('- ') else 'enumerate'; items=[];
@@ -117,7 +117,7 @@ while i<n:
             i+=1
         out.append('\\begin{%s}\n'%env+'\n'.join('  \\item '+inline(x) for x in items)+'\n\\end{%s}'%env); continue
     t,i=para(i)
-    q=re.match(r'\*\*Table (1b|3b|\d)\.\*\* (.*)',t,re.S)
+    q=re.match(r'\*\*Table (A\d|\d)\.\*\* (.*)',t,re.S)
     if q: cap=(q.group(1),inline(q.group(2))); continue
     if t.startswith('>'): out.append('\\begin{quote}\n'+inline(re.sub(r'(?m)^> ?','',t))+'\n\\end{quote}'); continue
     t=inline(appendixfix(t)).replace('\\% TODO','% TODO').replace('results\\_fi2010\\_draft','results_fi2010_draft')
@@ -148,9 +148,9 @@ pre=r'''% Q-SPINN paper, LaTeX version of paper_draft.md (generated from it; kee
 \newcommand{\citecheck}{\textcolor{blue}{[CITE?]}}
 
 % Other title options:
-%   Spiking Networks for Mid-Price Prediction: An Equal-Input Comparison with DeepLOB and a Study of Conditional Routing
 %   When Should the Expensive Model Run? Spiking-Network Confidence as a Routing Signal for Limit Order Books
-\title{A Small Spiking Network Outperforms a DeepLOB Reimplementation on FI-2010, and When a Heavier Second Model Helps}
+%   Routing Between a Spiking Network and a Physics-Informed Model on FI-2010 After Correcting Its Label Timing
+\title{Confidence Routing Between a Spiking Network and a Heavier Model for Limit-Order-Book Prediction, with Future-Only Labels for FI-2010}
 \author{[Authors to be completed]}
 \date{Draft, December 2026}
 

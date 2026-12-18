@@ -17,6 +17,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 B = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "experiments" / "exp_B_hybrid_fi2010"
 OUT = ROOT / "docs" / "paper" / "figures"
+SUFFIX = sys.argv[2] if len(sys.argv) > 2 else ""   # e.g. "_futurelabels" to keep the published-label figures
 HORIZONS = (10, 20, 50)
 SEEDS = range(5)
 
@@ -97,6 +98,6 @@ if __name__ == "__main__":
     for name, make in (("fig_routing_curves", fig_routing_curves), ("fig_hybrid_vs_heavy", fig_hybrid_vs_heavy)):
         fig = make()
         for ext in ("png", "pdf"):
-            fig.savefig(OUT / f"{name}.{ext}", dpi=200, bbox_inches="tight")
+            fig.savefig(OUT / f"{name}{SUFFIX}.{ext}", dpi=200, bbox_inches="tight")
         plt.close(fig)
-        print("wrote", OUT / f"{name}.png")
+        print("wrote", OUT / f"{name}{SUFFIX}.png")
