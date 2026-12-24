@@ -1,0 +1,11 @@
+Output of scripts/check_fi2010_label_timing.py (rerun 2026-12-24; one test file, CF_9; feature-86 check on one stock).
+"base" = row offset, relative to the label's own row, whose mid-price best reproduces the published label.
+
+feature 86: sign agrees with NEXT ask move 0.9665, with PAST ask move 0.636
+
+k    best base  agreement   agreement with base row 0
+10   -1         0.8633      0.6765
+20   -1         0.8868      0.7104
+30   -2         0.9085      0.5960
+50   -4         0.9253      0.5108
+100  -9         0.9448      0.4657

@@ -1,0 +1,850 @@
+% Q-SPINN, IEEE conference layout. Results: FI-2010 with future-only labels, 40 raw features, five seeds.
+% Build: pdflatex main; bibtex main; pdflatex main (twice). Figures: scripts/make_ieee_figures.py
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,bbm}
+\usepackage{graphicx,booktabs,xcolor}
+% Numerical IEEE citations, retaining textual author citations in the manuscript.
+\usepackage[numbers,square,sort&compress]{natbib}
+\usepackage{array,tabularx,ragged2e}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage[hidelinks]{hyperref}
+\newcolumntype{L}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{C}{>{\Centering\arraybackslash}X}
+\DeclareMathOperator{\softmax}{softmax}
+\DeclareMathOperator{\CE}{CE}
+\newcommand{\relu}[1]{\left[#1\right]_{+}}
+\newcommand{\uJ}{\,$\mu$J}
+\title{Q-SPINN: Confidence-Based Routing in a Spiking Neural Network Cascade for Limit Order Book Prediction}
+\author{\IEEEauthorblockN{Aditya Samant, Ansh Raj Rath, Abiruth S and Dinesh Karthikeyan}
+\IEEEauthorblockA{Draft, December 2026}}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Models that predict short-term price moves from limit order books are usually run at full cost on every input, although many inputs
+are easy. We study a two-path model, Q-SPINN, in which a small spiking neural network processes every input window and a heavier
+physics-informed model, with a quantum-inspired parameterisation, is called only on selected windows. The question is which signal
+should select them. We first check the public FI-2010 benchmark and find that its distributed labels mostly describe price moves that
+have already happened: a decision tree that sees only past mid-prices scores a macro-F1 of 0.72 to 0.86 on them. We therefore rebuild the
+labels from future prices only, where the same tree scores 0.36 to 0.48. On these labels, with 40 raw features, three horizons and five
+training seeds, routing the windows on which the spiking network is least confident beats random routing in all 45 comparisons. With
+about 15\% of windows routed, the hybrid beats the spiking network alone at every horizon and in every seed, by about 0.007 in macro-F1.
+It also beats the heavy model run on every window at $k=10$ and $k=50$, but not at $k=20$. A gate trained inside the architecture and a
+fitted benefit model give no consistent gain over random routing. The spiking network is ahead of our DeepLOB reimplementation
+significantly only at $k=10$. All gains are small, and all scores are low (at most about 0.50). Operation counts put the hybrid at
+0.16--0.17 of the heavy model's energy under an assumed event-driven cost model; we have not measured energy on hardware.
+\end{abstract}
+
+\begin{IEEEkeywords}
+limit order book; mid-price prediction; FI-2010; label construction; spiking neural networks; model cascades; selective prediction;
+physics-informed learning; quantum-inspired models
+\end{IEEEkeywords}
+
+\section{Introduction}
+\label{sec:1}
+
+A limit order book lists the outstanding buy and sell orders for an asset at each price. Its changes carry information
+about short-term price moves: over short intervals, price changes are mainly driven by the imbalance between supply and
+demand at the best quotes \citep{cont2014}. Deep networks that read the book directly have become the standard tool
+for predicting the direction of the next mid-price move \citep{zhang2019,prata2024}.
+
+These models spend the same computation on every input. Order books update quickly and many updates are uninformative, so
+a fixed cost per input is a poor match to the data. A natural alternative is a cascade: a cheap model handles every
+input, and an expensive model is called only when needed. This design is well studied in computer vision
+\citep{wang2017,wang2020} but, in our literature search, we found no study of it for order-book prediction. Its value
+depends on one question: \textbf{which signal tells the system that the expensive model will help?}
+
+We study this question with a two-path model. The \emph{cheap path} is a spiking neural network that reads changes in the
+book as sparse binary events. Spiking networks suit this role because their cost on event-driven hardware falls with the
+number of spikes. The \emph{heavy path} maps the book to a complex latent state and advances it with a learned linear
+generator, under penalties that keep the state consistent with that generator. We call its parameterisation
+quantum-inspired because it borrows the algebra of Hermitian operators and density matrices. It runs on ordinary
+hardware, and we claim no quantum effect or advantage.
+
+We originally expected a gate trained inside the network to learn when to call the heavy path. It did not. The signal
+that works is simpler: the spiking network's own confidence.
+
+Answering the question also required a closer look at the benchmark. Most order-book models are compared on FI-2010
+\citep{ntakaris2018}, whose files include a label for every record. We find that these labels are mostly aligned with moves that have
+already happened at their own row, so a model can score well by recognising a recent move rather than by forecasting one. We therefore
+rebuild the labels from future prices only and report all main results on them. The Appendix keeps our results on the published labels,
+for comparison with earlier work.
+
+\medskip\noindent\textbf{Contributions.}
+
+\begin{enumerate}
+  \item \textbf{A controlled study of routing for order-book prediction.} We compare cheap-path confidence, a trained gate, rolling
+volatility, a fitted benefit model, random routing and a label-aware oracle. All use thresholds fixed on validation
+data, five seeds and three horizons.
+  \item \textbf{A simple signal that works.} Routing by spiking-network confidence beats random routing in all 45 combinations of
+seed, fraction and horizon. With about 15\% of windows routed, the hybrid beats the spiking network alone in every seed, and beats the
+always-on heavy path at $k=10$ and $k=50$.
+  \item \textbf{A check of the FI-2010 label timing, and future-only labels.} We measure how the published labels align with past and
+future moves, add a past-price baseline, and re-evaluate the routers and baselines on rebuilt labels. Related concerns were raised before
+us (Section~\ref{sec:2.1}).
+  \item \textbf{Negative results.} The trained gate and the benefit model are not reliable routers at small budgets. The hybrid does not beat
+the always-on heavy path at $k=20$. DeepLOB is level with our models at the longest horizon.
+  \item \textbf{A two-path model.} We describe a spiking path and a heavy path whose symmetric and Hermitian parts are learned
+separately and share one matrix-exponential propagator.
+\end{enumerate}
+
+Section~\ref{sec:2} reviews related work. Section~\ref{sec:3} describes the model and Section~\ref{sec:4} the experimental protocol.
+Section~\ref{sec:5} gives results, Section~\ref{sec:6} discusses them, Section~\ref{sec:7} lists limitations and Section~\ref{sec:8}
+concludes.
+
+\section{Related work}
+\label{sec:2}
+
+\subsection{Limit-order-book prediction}
+\label{sec:2.1}
+
+\citet{ntakaris2018} released FI-2010, the first public benchmark for mid-price prediction: five stocks on the Nasdaq
+Nordic market over ten consecutive trading days. Convolutional networks were applied to order books by
+\citet{tsantekidis2017}. \citet{tran2019} combined bilinear projection with temporal attention and stressed low computation. DeepLOB
+\citep{zhang2019} combined convolutions over book levels, an inception module and an LSTM \citep{hochreiter1997}, and remains the usual
+reference. Transformer models followed \citep{wallbridge2020,berti2025}. \citet{sirignano2019} found relations between order flow and
+price moves that held across many US stocks, including stocks not seen in training.
+
+Two benchmark studies temper these results. \citet{prata2024} re-evaluated fifteen deep models and found large drops on
+data other than FI-2010. \citet{briola2025} showed that predictability depends on each stock's microstructure, and that
+high forecasting scores need not give usable trading signals. We therefore limit our claims to FI-2010, and make no
+claim about trading. Some later models report higher F1 on FI-2010, notably those of \citet{berti2025}. Those scores use the published
+labels and we have not rerun the models. We do not claim state-of-the-art accuracy.
+
+\paragraph{Label construction} Several sources question the FI-2010 labels. \citet{prata2024} criticise the threshold. \citet{peri2026}
+note, citing two issues on the DeepLOB code repository, that the labels cannot be fully reproduced from their definition and may depend
+partly on past prices. One issue, from 2021, argues that the labels leak the current price, which its replies dispute; the other, from 2022,
+reports failing to reproduce the labels. An independent reproduction published as a code
+repository\footnote{\url{https://github.com/Suryanshu24052006/deeplob-lab}} reports that the labels lag the price and that macro-F1 falls
+sharply when they are recomputed from later prices. None of these is a peer-reviewed analysis, and we do not claim to be the first to
+notice the problem. We add a check on the split we use, a past-price baseline, and a full re-evaluation on rebuilt labels.
+
+\subsection{Spiking neural networks}
+\label{sec:2.2}
+
+Spiking networks communicate through binary events in time \citep{maass1997}. Surrogate gradients made them trainable with
+standard optimisers by replacing the derivative of the spike function in the backward pass \citep{neftci2019}, and
+learnable membrane time constants improve training \citep{fang2021}. We use both ideas.
+
+Their use in finance is limited. \citet{reid2014} predicted stock, currency and oil series with a polychronous spiking
+network. \citet{gao2021} used unsupervised spike-timing rules to predict price spikes in futures, and \citet{ezinwoke2025} tuned
+spiking networks for price-spike forecasting in high-frequency stock data. These studies use price or trade series. We found no earlier
+work that uses a spiking network on the FI-2010 order-book task, or that uses one as the first stage of a cascade in this setting.
+
+The energy advantage of spiking networks is often overstated. \citet{yan2024} show that counting only arithmetic, and
+ignoring data movement and memory access, can mislead. Our energy figures are estimates of exactly this limited kind, and
+Section~\ref{sec:5.4} labels them so.
+
+\subsection{Physics-informed and quantum-inspired networks}
+\label{sec:2.3}
+
+Physics-informed neural networks add the residual of a known differential equation to the training loss \citep{raissi2017}. Hamiltonian
+neural networks build conservation laws into the model \citep{greydanus2019}. Our heavy path borrows the residual idea with an important
+difference: there is no known equation for an order book, so the generator is itself learned. The residual therefore tests whether the
+latent state agrees with the model's own dynamics, not with a physical law.
+
+Complex-valued networks provide the second ingredient. \citet{arjovsky2016} used unitary transitions to stabilise
+recurrent networks, and \citet{trabelsi2018} developed general building blocks for complex networks. \citet{li2019}
+represented language with quantum-probability objects such as complex states and mixtures. Non-Hermitian operators are an
+established topic in physics \citep{bender2007}; we use only their linear algebra. All of this runs on classical hardware.
+
+\subsection{Cascades, early exit and selective prediction}
+\label{sec:2.4}
+
+A classifier with a reject option declines uncertain inputs. The optimal trade-off between error and rejection was
+analysed by \citet{chow1970} and extended to deep networks by \citet{geifman2017}. \citet{chalkidis2021} applied selective classification
+to trading, where the model takes no position when unsure. A cascade does not decline; it passes the input to a stronger model.
+\citet{wang2017} built cascades from pre-trained networks, and \citet{wang2020} showed that simple cascades can match larger models at
+lower cost. Early-exit networks apply the same idea inside one model \citep{teerapittayanon2016,huang2018}. \citet{han2022} survey this
+family.
+
+Most cascades defer on the first model's maximum softmax probability, although such probabilities are often poorly
+calibrated \citep{guo2017}. \citet{jitkrittum2023} analysed when this rule is enough. It can fail when the second
+model is a specialist, when labels are noisy or when the test distribution shifts. Learning to defer trains the
+rejection rule together with the predictor \citep{mozannar2020}. Our results add a financial case: confidence finds useful windows at
+every horizon, while a gate trained on a different target finds few or none.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize, >={Stealth[length=1.8mm]}, node distance=4.5mm and 5mm,
+  box/.style={draw=black!65, rounded corners=1.5pt, align=center, minimum height=9.5mm, inner sep=3pt, fill=white},
+  cheap/.style={box, fill=blue!7}, heavy/.style={box, fill=orange!12},
+  lab/.style={font=\scriptsize\itshape, text=black!70}]
+  \node[box] (x) {Window\\$x\in\mathbb{R}^{T\times F}$};
+  \node[cheap, above right=5.5mm and 9mm of x] (enc) {Spike encoder\\$e^{+}_t,\,e^{-}_t$};
+  \node[cheap, right=of enc] (lif) {Two LIF layers\\64 + 64 neurons};
+  \node[cheap, right=of lif] (ro) {Leaky readout\\$f_c(x)=v_T$};
+  \node[box, right=8mm of ro] (rt) {Router\\$r(x)\ge\theta$\,?};
+  \node[heavy, below right=5.5mm and 9mm of x] (psi) {Complex state\\$\psi_t\in\mathbb{C}^{8}$};
+  \node[heavy, right=of psi] (gen) {Generator\\$A=S-iH$};
+  \node[heavy, right=of gen] (prop) {Propagation\\$\hat\psi_{T+1}=e^{A}\psi_T$};
+  \node[heavy, right=of prop] (hd) {Density features\\and classifier $f_h(x)$};
+  \node[box, right=26mm of rt] (y) {Class scores\\down / stay / up};
+  \draw[->] (x.north) |- (enc.west);
+  \draw[->, dashed] (x.south) |- (psi.west);
+  \draw[->] (enc) -- (lif); \draw[->] (lif) -- (ro); \draw[->] (ro) -- (rt);
+  \draw[->] (psi) -- (gen); \draw[->] (gen) -- (prop); \draw[->] (prop) -- (hd);
+  \draw[->] (rt) -- node[above, lab]{no: keep $f_c$} (y);
+  \draw[->, dashed] (rt.south) -- node[right, lab]{yes: run heavy path} (rt.south |- hd.north);
+  \draw[->, dashed] (hd.east) -| (y.south);
+  \node[lab, above=.6mm of enc.north west, anchor=south west] {cheap path: every window};
+  \node[lab, below=.6mm of psi.south west, anchor=north west] {heavy path: routed windows only (dashed)};
+\end{tikzpicture}
+\caption{Q-SPINN at inference. The spiking network runs on every window. The heavy path is computed only for windows whose routing score
+reaches the threshold, and its output then replaces the spiking network's.}
+\label{fig:arch}
+\end{figure*}
+
+\section{Method}
+\label{sec:3}
+
+\subsection{Overview}
+\label{sec:3.1}
+
+The input is a window $x = (x_1, \dots, x_T)$ of $T = 20$ consecutive order-book records with $F$ features each ($F=40$ in the main
+experiments). The output is one of three classes: the mid-price goes down, stays, or goes up. The model has three parts
+(Fig.~\ref{fig:arch}): a cheap path $f_c(x)$, a spiking network that runs on every window; a heavy path $f_h(x)$, a latent-dynamics
+model; and a router with score $r(x)$ and threshold $\theta$, which picks one path's output:
+\begin{equation}
+f(x) = \begin{cases} f_h(x) & \text{if } r(x) \ge \theta, \\ f_c(x) & \text{otherwise.} \end{cases}
+\label{eq:route}
+\end{equation}
+The outputs are never mixed. The paths share no parameters, and the spiking network does not influence the heavy path's
+dynamics; the router is the only link between them.
+
+\subsection{Cheap path: spiking network}
+\label{sec:3.2}
+
+\paragraph{Spike encoding} Each feature $j$ gives two binary channels, for upward and downward changes:
+\begin{equation}
+\begin{gathered}
+e^{+}_{t,j} = \mathbbm{1}[x_{t,j} - x_{t-1,j} > \vartheta_j], \\
+e^{-}_{t,j} = \mathbbm{1}[x_{t,j} - x_{t-1,j} < -\vartheta_j], \\
+\vartheta_j = 1.5\;\overline{|\Delta x_j|}_{\text{train}} .
+\end{gathered}
+\label{eq:enc}
+\end{equation}
+The thresholds are fitted once on the training rows, leaving out jumps between stock/day segments. The first step of a
+window has no predecessor and emits no spikes.
+
+\paragraph{Spiking layers} Two fully connected layers of 64 leaky integrate-and-fire (LIF) neurons follow. For layer input $s_t$:
+\begin{equation}
+\begin{gathered}
+\tilde u_t = \beta\, u_{t-1} + W s_t + b, \qquad \beta = e^{-\Delta t/\tau},\\
+z_t = \mathbbm{1}[\tilde u_t > 1], \qquad u_t = \tilde u_t - z_t .
+\end{gathered}
+\label{eq:lif}
+\end{equation}
+Each layer learns one time constant $\tau > 0$. Records are treated as equally spaced ($\Delta t = 1$). The step function has no useful
+derivative, so the backward pass uses the surrogate
+\begin{equation}
+\frac{\partial z_t}{\partial \tilde u_t} \approx \frac{\alpha/2}{1 + \big(\tfrac{\pi}{2}\alpha (\tilde u_t - 1)\big)^2}
+\label{eq:surr}
+\end{equation}
+with a fixed slope $\alpha$.
+
+\paragraph{Readout} A non-spiking leaky integrator produces the three class scores:
+\begin{equation}
+v_t = 0.9\,v_{t-1} + W_o z_t + b_o, \qquad f_c(x) = v_T .
+\label{eq:readout}
+\end{equation}
+A second readout of the same kind, with one output, forms the gate head (Section~\ref{sec:3.4}).
+
+\subsection{Heavy path: latent linear dynamics}
+\label{sec:3.3}
+
+\paragraph{Latent state} Two small networks with one tanh layer of 64 units give the real and imaginary parts of a complex state
+of dimension $d = 8$:
+\begin{equation}
+\psi_t = g_{\mathrm{re}}(x_t) + i\, g_{\mathrm{im}}(x_t) \in \mathbb{C}^{8}.
+\label{eq:psi}
+\end{equation}
+The state is not normalised, because its norm is meant to grow or shrink.
+
+\paragraph{Generator} A third network reads the feature differences $\Delta x_t$. At each step it outputs three real
+$8 \times 8$ matrices, collected in a coefficient array $c_t$. A recursive smoother combines them over the window:
+\begin{equation}
+\begin{gathered}
+\tilde c_t = \bar c_{t-1} + \lambda\,(c_t - \bar c_{t-1}), \\
+\bar c_t = \tilde c_t + K_t\,(c_t - \tilde c_t), \\
+K_t = \frac{P_{t-1}+Q}{P_{t-1}+Q+R}, \quad P_t = (1-K_t)(P_{t-1}+Q),
+\end{gathered}
+\label{eq:smooth}
+\end{equation}
+where $\lambda$, $Q$ and $R$ are learned positive scalars, and the recursion starts from the first coefficients with $P=R$. The gain has the
+form of a Kalman gain but does not depend on the data, so this is a learned smoother and not a state-space filter. During training,
+Gaussian noise with variance $P_t$ is added to the final coefficients; at inference it is off. Writing the smoothed matrices as
+$M_0, M_1, M_2$, the generator is
+\begin{equation}
+\begin{gathered}
+S = \tfrac12 (M_0 + M_0^{\top}), \\
+H = \tfrac12 \big[(M_1 + iM_2) + (M_1 + iM_2)^{\dagger}\big], \\
+A = S - iH .
+\end{gathered}
+\label{eq:gen}
+\end{equation}
+Both parts are multiplied by a learned scale and rescaled so that $\|S\|_F \le 1$ and $\|H\|_F \le 2$.
+
+\paragraph{Dynamics} The latent state follows a linear equation with the generator held fixed over one step:
+\begin{equation}
+\frac{d\psi}{ds} = A\psi \;\Rightarrow\; \hat\psi_{T+1} = U\psi_T, \quad U = e^{A} .
+\label{eq:prop}
+\end{equation}
+Since $S$ is real symmetric and $H$ is Hermitian, $A + A^{\dagger} = 2S$, and therefore
+\begin{equation}
+\frac{d}{ds}\|\psi\|^2 = 2\,\psi^{\dagger} S\, \psi, \qquad
+\|U\psi\| \le e^{\lambda_{\max}(S)}\|\psi\| .
+\label{eq:norm}
+\end{equation}
+The Hermitian part $H$ alone gives a unitary step, which preserves the norm. The symmetric part $S$ is the only source of growth
+or decay, and the bound on $\|S\|_F$ limits growth to a factor $e$ per step. The two parts are learned independently. $H$ has a symmetric
+real part and a skew-symmetric imaginary part, and both are learned. With a zero real part, $U$ would be a real matrix that acts on the
+real and imaginary parts of $\psi$ separately; the learned real part couples them. This is a modelling choice, not a claim about the
+physics of markets.
+
+\paragraph{Readout} Three vectors are normalised to unit length: the last state $\psi_T$, the window mean of $\psi_t$ and the forecast
+$\hat\psi_{T+1}$. For each we form the outer product
+\begin{equation}
+\rho = \psi\psi^{\dagger}
+\label{eq:rho}
+\end{equation}
+and take its diagonal and the real and imaginary parts of its upper triangle, which do not change with the global phase of $\psi$. The
+resulting $3 \times 64 = 192$ numbers go to a classifier with one hidden layer of 64 ReLU units, which gives $f_h(x)$.
+
+\paragraph{Consistency penalties} Three terms regularise the dynamics. The \emph{residual} compares the last state with its one-step
+forecast:
+\begin{equation}
+\mathcal{L}_{\mathrm{res}} = \mathbb{E}\,
+\frac{\|\psi_T - U'\psi_{T-1}\|^2}{\tfrac12\left(\|\psi_{T-1}\|^2 + \|\psi_T\|^2\right)} .
+\label{eq:res}
+\end{equation}
+$U'$ is built from a generator that uses information only up to step $T-1$, so the target cannot influence the operator it
+is tested against. The \emph{norm balance} compares the observed relative growth of the state with the growth that $U'$ implies:
+\begin{equation}
+\mathcal{L}_{\mathrm{norm}} = \mathbb{E}\left(
+\frac{\|\psi_T\|^2 - \|U'\psi_{T-1}\|^2}{\|\psi_{T-1}\|^2}\right)^{\!2} .
+\label{eq:lnorm}
+\end{equation}
+The \emph{scale anchor} stops the state from collapsing to zero:
+\begin{equation}
+\mathcal{L}_{\mathrm{scale}} = \mathbb{E}\,\Big(\log \tfrac1T\textstyle\sum_t \|\psi_t\|^2\Big)^2 .
+\label{eq:scale}
+\end{equation}
+
+A fourth term aligns the largest eigenvalue $\omega = \lambda_{\max}(S)$ with recent volatility. With $\relu{a}=\max(a,0)$,
+\begin{equation}
+\mathcal{L}_{\omega} = \mathbb{E}\big[(1-q)\relu{\omega + 0.02} + q\relu{0.02 - \omega}\big],
+\label{eq:omega}
+\end{equation}
+where the flag $q\in\{0,1\}$ is on if, at any record in the window, the 20-record volatility of the mid-price exceeds its 200-record
+rolling mean by two standard deviations. The flag uses past data only. We therefore treat $\omega$ as a description of the current state
+and make no forecasting claim for it.
+
+\subsection{Routers}
+\label{sec:3.4}
+
+Each router assigns a score to a window, and a higher score means ``send to the heavy path''.
+
+\paragraph{Cheap-path confidence (the proposed router)}
+\begin{equation}
+r(x) = 1 - \max_c\, \softmax\big(f_c(x)\big)_c .
+\label{eq:conf}
+\end{equation}
+It needs no training and almost no computation beyond the cheap path.
+
+\paragraph{Trained gate} $r(x) = \tanh(v^{g}_T/4)$, where $v^{g}_T$ is the output of the gate head. Its own operating point
+routes when $r(x) > 0$.
+
+\paragraph{Benefit head} Ridge regression from six cheap-path quantities (three class probabilities, the top-two margin, the entropy and
+the input spike rate) to the gain in cross-entropy from using the heavy path,
+\begin{equation}
+b(x,y) = \CE\big(f_c(x), y\big) - \CE\big(f_h(x), y\big) .
+\label{eq:benefit}
+\end{equation}
+
+\paragraph{References} \emph{Rolling volatility} scores a window by the 20-record volatility of the mid-price. \emph{Random} chooses windows at
+random, at the same realised fraction as the router it is compared with. The \emph{oracle} first chooses windows where only the heavy path is
+correct. It uses test labels and serves only as an upper reference.
+
+\paragraph{Threshold} For a target share $\rho$, the threshold is the matching quantile of the score on held-out validation windows
+$\mathcal{V}$:
+\begin{equation}
+\theta_\rho = \mathrm{quantile}_{1-\rho}\,\{r(x) : x \in \mathcal{V}\} .
+\label{eq:thr}
+\end{equation}
+
+\subsection{Training}
+\label{sec:3.5}
+
+Training has three stages, each with the Adam optimiser \citep{kingma2015}, batches of 2,048 windows, 100 epochs and
+gradient clipping at norm 1. Each stage keeps the epoch that scores best on validation data.
+
+\textbf{Stage A} trains the cheap path, without the gate head, at learning rate 0.002. The loss is class-weighted cross-entropy, with
+weights inversely proportional to class frequency, plus a very small spike-rate penalty ($10^{-4}$).
+
+\textbf{Stage B} trains the heavy path on all training windows, with the same learning rate and class weights:
+\begin{equation}
+\begin{aligned}\mathcal{L}_B &= \mathcal{L}_{\mathrm{CE}} + 0.1\,\mathcal{L}_{\mathrm{res}} \\ &\quad + 0.1\,(\mathcal{L}_{\mathrm{norm}} +
+\mathcal{L}_{\mathrm{scale}}) + 0.1\,\mathcal{L}_{\omega}.\end{aligned}
+\label{eq:lb}
+\end{equation}
+
+\textbf{Stage C} freezes both paths and trains only the linear gate head, at learning rate 0.005:
+\begin{equation}
+\begin{aligned}
+\mathcal{L}_C &= e^{-a_1}\mathcal{L}_{\mathrm{route}} + a_1 + e^{-a_2}\mathcal{L}_{\mathrm{vol}} + a_2 \\
+&\quad + 5\relu{\bar g - 0.1} + 0.2\,\bar g .
+\end{aligned}
+\label{eq:lc}
+\end{equation}
+$\mathcal{L}_{\mathrm{route}}$ is the cross-entropy of the routed output, with a straight-through gradient. $\mathcal{L}_{\mathrm{vol}}$ is
+binary cross-entropy between the gate score and the volatility flag $q$, with a positive-class weight of 15. $\bar g$ is the mean gate
+rate, and $a_1$, $a_2$ are learned uncertainty weights \citep{kendall2018}. The trained gate is thus asked, in part, to detect recent
+volatility. It is never told directly where the heavy path helps. This matters for reading its result in Section~\ref{sec:5.3}.
+
+\section{Experimental protocol}
+\label{sec:4}
+
+\paragraph{Data} FI-2010 \citep{ntakaris2018} covers five Finnish stocks over ten trading days in 2010. We use the version
+without auction periods, z-score normalised by the dataset authors. Each record summarises ten order-book events and has 144
+features: prices and volumes at ten levels on both sides, plus 104 features derived from them. The main experiments use only the 40 raw
+price and volume features, for every model. The horizons $k = 10$, 20 and 50 are counted in raw events, which corresponds to the next one,
+two and five records.
+
+\paragraph{Future-only labels} Let $m_t$ be the mid-price at record $t$, taken from the unnormalised prices, and let $h = k/10$. We compare
+$m_t$ with the mean of the next $h$ mid-prices:
+\begin{equation}
+\begin{gathered}
+\ell_t = \frac{1}{m_t}\Big(\frac1h\sum_{i=1}^{h} m_{t+i}\Big) - 1, \\
+y_t = \begin{cases} \text{up} & \ell_t \ge \epsilon,\\ \text{down} & \ell_t \le -\epsilon,\\ \text{no change} & \text{otherwise,}\end{cases}
+\qquad \epsilon = 2\times10^{-5}.
+\end{gathered}
+\label{eq:label}
+\end{equation}
+This threshold is the one that best reproduces the published labels (Section~\ref{sec:5.1}). Rows whose future crosses the end of a
+stock-day segment are dropped. Features and segments are unchanged.
+
+\paragraph{Split} We follow Setup 2 of \citet{zhang2019}, with test days 8--10. For all five stocks, days 1--6 are used for
+training and day 7 for validation. The seven-day training file is ordered by stock and then by day, and does not mark where one segment
+ends and the next begins. We recover the boundaries by matching the file against the dataset's one-day files. Windows do not cross a
+boundary, and the last $k$ records of each segment are dropped so that no label looks past its end. At $k = 10$, 20 and 50 this leaves
+216,534, 216,234 and 215,334 training windows, 37,201, 37,151 and 37,001 validation windows, and 139,152, 139,002 and 138,552 test
+windows.
+
+\paragraph{Metrics} The ``no change'' class holds 81.9\%, 70.1\% and 49.3\% of test windows at $k = 10$, 20 and 50, so accuracy alone is
+misleading. Our main metric is macro-F1, the unweighted mean over the three classes:
+\begin{equation}
+\text{macro-F1} = \frac13\sum_{c=1}^{3}\frac{2\,\mathrm{TP}_c}{2\,\mathrm{TP}_c+\mathrm{FP}_c+\mathrm{FN}_c} .
+\label{eq:f1}
+\end{equation}
+
+\paragraph{Baselines} We reimplemented an LSTM with 64 units and DeepLOB \citep{zhang2019}. Both use the same split, the same 40 features
+and 20-record windows. Their budget is up to 300 epochs, equal to our three stages combined, with early stopping on validation
+macro-F1. We also trained DeepLOB with 100-record windows and the recipe in the authors' TensorFlow notebook, with three
+seeds per horizon; the longer window leaves about 1\% fewer test windows. As a reference that uses only past prices, a decision tree
+(depth 10, at least 100 windows per leaf, balanced class weights) receives the last 12 mid-prices up to row $t$, as differences from the
+current one and from their running means. No model, ours or a baseline, received a systematic hyper-parameter search. The cheap path has
+9,541 trainable parameters, the heavy path 34,073, the LSTM 27,331 and our DeepLOB 143,907.
+
+\paragraph{Routing thresholds} Each stock's validation day is split in time. The earlier halves together fit the benefit head. The
+later halves set the threshold in~\eqref{eq:thr}, which is applied unchanged to the test days. The realised share on test therefore
+differs from the target, and we report both.
+
+\paragraph{Statistics} Our models, the LSTM and the 20-record DeepLOB are trained with five seeds. We report means with 95\%
+Student-t intervals across seeds. Within a seed, two predictors are compared on the same test windows by a paired
+moving-block bootstrap \citep{kunsch1989} with blocks of 200 records inside segments and 1,000 resamples. ``Significant'' means
+that the 95\% bootstrap interval excludes zero. Differences between routers and from the heavy path are bootstrap means averaged over
+seeds, so they can differ slightly from differences of the tabulated scores. We do not correct for multiple comparisons, and instead
+report how many seeds agree.
+
+\section{Results}
+\label{sec:5}
+
+\subsection{The published labels mostly describe past moves}
+\label{sec:5.1}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_label_timing.pdf}
+\caption{Correlation of each label with the mid-price move from record $t+\ell-1$ to $t+\ell$, on the test windows. Moves with
+$\ell \le 0$ (shaded) are already visible to a model whose window ends at record $t$. The published labels peak in the past; the
+future-only labels peak in the next $k/10$ moves.}
+\label{fig:labels}
+\end{figure*}
+
+\paragraph{The published labels are aligned with the past} A label that described the mean of the next $k/10$ records would correlate with
+the following moves and hardly with the move into row $t$. The published $k = 10$ label does the opposite: its correlation is 0.745 with the
+move into row $t$ and 0.086 with the next one (Fig.~\ref{fig:labels}). At $k = 20$ both moves matter (0.620 and 0.412). At $k = 50$ the
+label correlates most with a move three records in the past (0.455). Our future-only labels correlate with the next $k/10$ moves, as
+intended, and slightly negatively with the move into row $t$.
+
+\paragraph{The base row is in the past} We also searched, on one test file, for the base row whose mid-price best reproduces the
+published labels when compared with the mean of the $h$ mid-prices after it. Table~\ref{tab:base} gives the result. For $k \ge 20$ the best base row is $h-1$ records before the label's own row,
+so the averaged prices cover rows $t-h+2$ to $t+1$, and only one of them lies in the future. At $k=10$ the best base is row $t-1$, so the
+best-fitting rule compares $m_t$ with $m_{t-1}$ and contains no future price. Agreement is 86 to 94\%, so this rule explains most labels but not all.
+
+\begin{table}[t]
+\centering
+\caption{Agreement of the published labels with the rule in~\eqref{eq:label} when the base row is shifted (one test file).}
+\label{tab:base}
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+$k$ & Best base row & Agreement & Agreement, base row $t$ \\
+\midrule
+10 & $t-1$ & 86.3\% & 67.7\% \\
+20 & $t-1$ & 88.7\% & 71.0\% \\
+30 & $t-2$ & 90.9\% & 59.6\% \\
+50 & $t-4$ & 92.5\% & 51.1\% \\
+100 & $t-9$ & 94.5\% & 46.6\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{A model that sees only past prices scores well on them} The past-price tree reaches a macro-F1 of 0.811, 0.718 and 0.861 on the published
+labels, above our 40-feature spiking network at every horizon (Table~\ref{tab:published}). On the future-only labels the same tree scores
+0.365, 0.424 and 0.483.
+
+One of the 104 derived features also looks ahead. The feature at index 86 (counting from zero), a time derivative of the ask price, has the same sign as
+the next ask move in 96.7\% of the rows of the one stock we checked. This is a further reason to use only the 40 raw features. We have not established
+why the files are built this way.
+
+\subsection{Predictive performance on future-only labels}
+\label{sec:5.2}
+
+\begin{table*}[t]
+\centering
+\caption{Test macro-F1 with future-only labels. Every model receives the same 40 raw features except the tree, which sees only past
+mid-prices. Means with 95\% intervals across five seeds (three for the second DeepLOB row; one fit for the tree).}
+\label{tab:main}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}LCCC@{}}
+\toprule
+ & \mbox{$k = 10$} & \mbox{$k = 20$} & \mbox{$k = 50$} \\
+\midrule
+Past-price tree & 0.365 & 0.424 & 0.483 \\
+LSTM & 0.377 [0.358, 0.396] & 0.409 [0.398, 0.420] & 0.424 [0.412, 0.436] \\
+DeepLOB, 20-record windows, our training settings & 0.394 [0.373, 0.416] & 0.452 [0.445, 0.458] & 0.489 [0.474, 0.504] \\
+DeepLOB, 100-record windows, authors' recipe & 0.302 [0.299, 0.305] & 0.350 [0.336, 0.365] & 0.501 [0.473, 0.529] \\
+Cheap path (spiking network) & 0.415 [0.408, 0.421] & 0.457 [0.450, 0.464] & 0.495 [0.492, 0.499] \\
+Heavy path, always on & 0.411 [0.401, 0.421] & 0.464 [0.462, 0.466] & 0.495 [0.493, 0.496] \\
+Confidence hybrid, 20\% target & \textbf{0.422} [0.415, 0.429] & \textbf{0.465} [0.459, 0.470] & \textbf{0.503} [0.500, 0.506] \\
+Realised routed share & 14.5\% & 14.7\% & 16.0\% \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\paragraph{The task is hard} All scores in Table~\ref{tab:main} are far below those on the published labels. Our two paths are level with
+each other at every horizon: the heavy path minus the cheap path is $-$0.004 [$-$0.012, $+$0.004], $+$0.006 [$-$0.003, $+$0.015] and
+$-$0.001 [$-$0.004, $+$0.002] at $k = 10$, 20 and 50. Both have higher means than the LSTM at every horizon.
+
+\paragraph{The spiking network leads DeepLOB clearly only at $k = 10$} Against DeepLOB under our settings the difference is $+$0.020
+[$+$0.001, $+$0.040] at $k = 10$, $+$0.006 [$-$0.007, $+$0.018] at $k = 20$ and $+$0.006 [$-$0.006, $+$0.019] at $k = 50$. With the authors'
+recipe DeepLOB predicts almost only ``no change'' at $k = 10$ and $k = 20$: its accuracy, 0.820 and 0.705, is close to the share of that class.
+The recipe uses an unweighted loss, and these two horizons are the imbalanced ones. At $k = 50$, where the classes are closer to balanced, it reaches 0.501,
+level with our models (seeds 0.511, 0.489 and 0.502).
+
+\paragraph{Accuracy is below the majority share at $k = 10$ and $k = 20$} Our models are trained with class-weighted losses. The spiking
+network's accuracy is 0.607, 0.577 and 0.534, and the hybrid's is 0.615, 0.583 and 0.540, against majority shares of 0.819, 0.701 and 0.493.
+Macro-F1 rewards the minority classes; a model aimed at accuracy would make different trade-offs.
+
+\subsection{Which signal should route?}
+\label{sec:5.3}
+
+\begin{table*}[t]
+\centering
+\caption{Differences in test macro-F1 at a 20\% target, with future-only labels. ``Seeds'' counts the seeds with a significant difference,
+and its sign. For the comparison with the cheap path it counts the seeds with a positive difference.}
+\label{tab:routing}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}LCCC@{}}
+\toprule
+ & \mbox{$k = 10$} & \mbox{$k = 20$} & \mbox{$k = 50$} \\
+\midrule
+Confidence $-$ random & $+$0.0078 [$+$0.0060, $+$0.0097] & $+$0.0066 [$+$0.0054, $+$0.0079] & $+$0.0071 [$+$0.0061, $+$0.0082] \\
+\quad Seeds & $+$5/5 & $+$5/5 & $+$5/5 \\
+Confidence $-$ cheap path & $+$0.0074 [$+$0.0061, $+$0.0087] & $+$0.0078 [$+$0.0058, $+$0.0097] & $+$0.0072 [$+$0.0061, $+$0.0084] \\
+\quad Seeds (positive) & 5/5 & 5/5 & 5/5 \\
+Confidence $-$ always-on heavy & $+$0.0115 [$+$0.0028, $+$0.0202] & $+$0.0015 [$-$0.0055, $+$0.0084] & $+$0.0080 [$+$0.0057, $+$0.0102] \\
+\quad Seeds & $+$5/5 & $+$2/5 & $+$4/5 \\
+\midrule
+Trained gate $-$ random & $+$0.0035 [$+$0.0009, $+$0.0061] & $-$0.0009 [$-$0.0021, $+$0.0004] & $-$0.0002 [$-$0.0020, $+$0.0016] \\
+\quad Seeds & $+$3/5 & 0/5 & $-$1/5 \\
+Benefit head $-$ random & $+$0.0048 [$+$0.0025, $+$0.0071] & $-$0.0027 [$-$0.0043, $-$0.0011] & $-$0.0009 [$-$0.0059, $+$0.0041] \\
+\quad Seeds & $+$4/5 & $-$3/5 & $+$1/5, $-$2/5 \\
+Rolling volatility $-$ random & $+$0.0043 [$+$0.0031, $+$0.0056] & $+$0.0003 [$-$0.0006, $+$0.0012] & $-$0.0002 [$-$0.0017, $+$0.0014] \\
+\quad Seeds & $+$5/5 & 0/5 & 0/5 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_routing_curves.pdf}
+\caption{Test macro-F1 against the realised share of windows routed to the heavy path, mean over five seeds, with future-only labels.
+Thresholds are set on the later half of each stock's validation day. The oracle is left out because it lies far above the axes: it reaches 0.572,
+0.614 and 0.645 at a 15\% target.}
+\label{fig:curves}
+\end{figure*}
+
+\paragraph{There is something to route for} The two paths disagree often. Only the heavy path is right on 15.8\%, 14.7\% and 13.7\% of test
+windows at $k = 10$, 20 and 50, and only the cheap path on 17.5\%, 14.4\% and 15.1\%. An oracle that routes 15\% of windows would reach a
+macro-F1 of 0.572, 0.614 and 0.645, far above any router we tested.
+
+\paragraph{The spiking network's confidence finds some of these windows} It beats random routing at every horizon, for every target
+fraction we compared (5, 10 and 20\%) and in every seed: 45 of 45 comparisons are significant. At a 20\% target the hybrid is above the spiking network
+alone by 0.0074, 0.0078 and 0.0072, and the difference is positive in every seed (Table~\ref{tab:routing}). The gains grow with the budget, to 0.0096, 0.0098 and
+0.0096 at a 30\% target (Figs.~\ref{fig:curves} and~\ref{fig:gain}).
+
+\paragraph{The trained gate does not} At its own operating point it routes 3.7 to 4.1\% of windows, and its difference from random routing at
+the same rate is never significant. With its threshold set for a 20\% target it helps a little at $k = 10$ and not at the other horizons. Rolling
+volatility, which is close to the gate's training target, behaves in the same way.
+
+\paragraph{The benefit head depends on the horizon and the budget} It is fitted to predict where the heavy path helps, yet at a 20\% target it is worse
+than random at $k = 20$ and no better at $k = 50$. At $k = 10$ it helps, and it overtakes confidence at large budgets: it is ahead in every seed from about
+35\% routed. Up to 10\% routed at $k = 10$, and up to 40\% at $k = 20$ and $k = 50$, confidence is ahead in every seed. For small budgets the simplest signal
+is the best one we tested.
+
+\subsection{Does the hybrid beat its own heavy path?}
+\label{sec:5.35}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_hybrid_gain.pdf}
+\caption{Gain of the confidence hybrid over each of its paths run alone, at targets of 10, 20 and 30\%, with 95\% intervals across five
+seeds.}
+\label{fig:gain}
+\end{figure}
+
+The answer depends on the horizon (Fig.~\ref{fig:gain}).
+
+\begin{itemize}
+  \item \textbf{$k = 10$: yes.} At a 20\% target the hybrid is ahead by 0.0115 [0.0028, 0.0202], significant in all five seeds.
+  \item \textbf{$k = 20$: no.} The difference is $+$0.0015 [$-$0.0055, $+$0.0084], significant in two seeds. The heavy path is slightly the
+stronger model here, and routing 15\% of windows only brings the hybrid level with it.
+  \item \textbf{$k = 50$: yes.} The hybrid is ahead by 0.0080 [0.0057, 0.0102], significant in four of five seeds.
+\end{itemize}
+
+At all three horizons the hybrid is at least level with the heavy path while calling it on about one window in seven.
+
+\subsection{Computational cost}
+\label{sec:5.4}
+
+\paragraph{Energy model} We estimate the arithmetic energy per window from operation counts. A spike arriving at a layer costs one accumulate per outgoing connection, and each
+LIF neuron costs one multiply-accumulate (MAC) per step for its leak:
+\begin{equation}
+E_c = T\Big(E_{\mathrm{AC}}\sum_{l} r_l\, n^{\mathrm{in}}_l n^{\mathrm{out}}_l + E_{\mathrm{MAC}}\sum_{l\in\mathrm{LIF}} n^{\mathrm{out}}_l\Big),
+\label{eq:energy}
+\end{equation}
+where $r_l$ is the measured spike rate at the input of layer $l$. With $E_h$ the heavy path's MAC count times $E_{\mathrm{MAC}}$, a hybrid that routes a share $\rho$ costs
+\begin{equation}
+\frac{E_{\mathrm{hybrid}}}{E_h} = \frac{E_c}{E_h} + \rho .
+\label{eq:ratio}
+\end{equation}
+We assume 45~nm costs \citep{horowitz2014} of $E_{\mathrm{MAC}} = 4.6$~pJ and $E_{\mathrm{AC}} = 0.9$~pJ.
+
+\begin{table}[t]
+\centering
+\caption{Estimated energy per window for the 40-feature models, from measured spike rates and realised routed shares (means over five seeds; the
+half-width of the 95\% interval on each ratio is at most 0.014).}
+\label{tab:energy}
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & \mbox{$k = 10$} & \mbox{$k = 20$} & \mbox{$k = 50$} \\
+\midrule
+Cheap path, event-driven & 23.2 nJ & 23.8 nJ & 23.5 nJ \\
+Heavy path & 2.04\uJ & 2.04\uJ & 2.04\uJ \\
+Hybrid $\div$ heavy, 10\% target & 0.084 & 0.083 & 0.090 \\
+Hybrid $\div$ heavy, 20\% target & 0.156 & 0.159 & 0.172 \\
+Hybrid $\div$ heavy, 30\% target & 0.232 & 0.235 & 0.255 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These are \textbf{estimates, not measurements}. They ignore memory traffic, and they assume that the cheap path runs on event-driven hardware, where
+most computation is triggered by spikes. About 7\% of input channels and 6 to 9\% of neurons spike per step. That assumption drives the result.
+Executed densely, the heavy path needs 0.44~M MACs and the cheap path 0.19~M, a ratio of only 2.3. Skipping the heavy path then saves much less,
+because the cheap path still runs on every window.
+
+\paragraph{Measured latency} We timed all models on one laptop (14 CPU threads, RTX 3060 Laptop GPU) in two separate runs. The timed models are
+the 144-feature versions at $k = 10$ (40 features for DeepLOB), so Table~\ref{tab:latency} describes the architectures and not the exact 40-feature models above. Times include copying the
+window to the device, spike encoding and the routing decision. The hybrid's threshold was set to route 15\% of the timed windows.
+
+\begin{table*}[t]
+\centering
+\caption{Wall-clock time, run 1 / run 2. One at a time: mean over 2,000 windows. Batched: median over 20 repetitions of
+processing 20,000 windows in batches of 1,024.}
+\label{tab:latency}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}LCCCC@{}}
+\toprule
+ & CPU, one at a time (ms) & CPU, batched (s) & GPU, one at a time (ms) & GPU, batched (s) \\
+\midrule
+LSTM & 0.43 / 0.35 & 0.189 / 0.184 & 0.67 / 0.58 & 0.049 / 0.047 \\
+DeepLOB, 20-record windows & 1.64 / 1.36 & 1.401 / 1.321 & 3.32 / 2.85 & 0.203 / 0.195 \\
+Cheap path & 1.99 / 1.75 & 0.336 / 0.325 & 9.03 / 7.94 & 0.203 / 0.200 \\
+Heavy path, always on & 3.60 / 3.13 & 0.334 / 0.323 & 12.54 / 10.61 & 0.249 / 0.244 \\
+Confidence hybrid, 15\% routed & 2.50 / 2.23 & 0.460 / 0.452 & 11.12 / 9.77 & 0.445 / 0.432 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Routing lowers mean latency only for single windows. When windows arrive one at a time, the hybrid is about 1.4 times faster than the heavy path on
+the CPU and about 1.1 times faster on the GPU. In batches it is \emph{slower}, by about 1.4 times on the CPU and 1.8 times on the GPU. The reason is that
+the spiking network is not cheap on these processors: in CPU batches it takes about as long as the heavy path, and the hybrid always pays for it. Tail latency
+does not improve either. On the CPU, one window at a time, the hybrid's 99th percentile was 6.80~ms against 6.25~ms for the heavy path in run 1, and
+5.48~ms against 4.12~ms in run 2.
+
+The LSTM is the fastest model in every setting. The spiking network is slower than DeepLOB for single windows, about four times faster in CPU batches, and
+level with it in GPU batches.
+
+\section{Discussion}
+\label{sec:6}
+
+\paragraph{Why the hybrid can beat its better path} The two paths have about the same macro-F1 but make different errors. Where the spiking network is
+confident, keeping its answer is the better choice. Where it is unsure, the heavy path is more often right. Confidence separates these cases well
+enough to gain from both. Deferral therefore does not need a second model that is better everywhere, only one that is better where it is called.
+
+\paragraph{Why the gain is small} The oracle shows that enough complementary windows exist, so what is missing is a better signal. Confidence recovers
+only a small part of what the oracle would gain. The labels are also noisy: every model we tested scores about 0.50 or less, so much of the
+disagreement between the paths may be unpredictable.
+
+\paragraph{Why the trained gate fails} We can describe the likely cause but have not isolated it. The gate's training target is
+partly a volatility flag, and rolling volatility is itself a poor router at $k = 20$ and $k = 50$. The only other signal about the heavy
+path's value reaches the gate through a straight-through gradient. The gate also has few trainable weights, because the
+spiking layers are frozen. The benefit head has a better target, but it is fitted on half of one validation day to a noisy difference in cross-entropy.
+These results concern two designs, and are not evidence against learned routing in general. \citet{jitkrittum2023} describe settings in which confidence
+falls short and learned deferral helps.
+
+\paragraph{What the label check means for FI-2010 results} Scores on the published labels, including ours in the Appendix, largely measure how well a
+model recognises a move that has already started. A tree on past mid-prices scores close to them or above. This does not show that deep models learn nothing else, but scores
+on those labels say little about forecasting. On future-only labels every model is far weaker, and the differences between models shrink.
+
+\paragraph{What the comparison with DeepLOB shows} On equal inputs, the spiking network has higher mean scores than DeepLOB under our settings, but the lead is significant only at
+$k = 10$. DeepLOB's poor scores with the authors' recipe at $k = 10$ and $k = 20$ most likely reflect an unweighted loss on imbalanced classes rather than its architecture. The spiking network has
+about 15 times fewer parameters. We make no general claim that it is the stronger predictor.
+
+\paragraph{What the model's components contribute} The experiments support the two-path design and its routing. They do not show
+which part of either path produces its accuracy. We ran no ablation of the consistency penalties, the complex state or the
+generator's structure, and did not compare the spiking network with a non-spiking network of equal size. We therefore credit
+no gain to the physics-informed or quantum-inspired parts, or to spiking as such.
+
+\paragraph{Practical meaning} On event-driven hardware, under the stated cost model, the hybrid would need about a sixth
+of the heavy path's energy and would be at least level with it in macro-F1 at every horizon. On ordinary processors the only latency benefit we measured is a modest one, for single
+windows, and an LSTM is faster still. These are classification results. They ignore transaction costs, latency and execution, and say
+nothing about profit.
+
+\section{Limitations}
+\label{sec:7}
+
+\begin{itemize}
+  \item \textbf{One dataset and one split.} FI-2010 covers five stocks over ten days in 2010. \citet{prata2024} found that models tuned
+on it lose much of their performance elsewhere. We do not claim that our results transfer.
+  \item \textbf{Our own labels.} The future-only labels are our construction. Other thresholds or base prices would change the class shares and the
+scores.
+  \item \textbf{A partial label check.} The correlations and the past-price tree cover our full test windows, but the base-row search used
+one test file, and the check of the derived feature used one stock.
+  \item \textbf{Reconstructed segment boundaries.} The public training file does not mark stocks or days. Our split relies on boundaries
+recovered by matching it to the dataset's one-day files.
+  \item \textbf{Few baselines.} We compare against an LSTM, two versions of DeepLOB and a decision tree. Newer models exist, and we have not run
+them.
+  \item \textbf{No component ablations.} See Section~\ref{sec:6}. A further missing comparison is an ensemble that always runs both paths and
+averages them. It would show how much of the hybrid's gain comes from routing and how much from combining two models.
+  \item \textbf{What the intervals cover.} Intervals across seeds reflect training randomness on one fixed test period. The bootstrap
+reflects sampling noise within that period. Neither covers a change of market conditions.
+  \item \textbf{Validation data used repeatedly.} The same validation day selects the training epoch in every stage and sets the routing
+thresholds. Realised routed shares drift from their targets (14.5--16.0\% at a 20\% target), so a deployed system would need
+recalibration.
+  \item \textbf{Earlier exposure to the dataset.} The architecture was developed on the published labels, and earlier versions were evaluated
+under other protocols whose results were discarded. The test days were therefore not unseen during development.
+  \item \textbf{Estimated cost.} Energy figures are operation counts under an assumed cost model. We have no measurement on neuromorphic
+hardware.
+  \item \textbf{Narrow latency test.} Latency was measured on one laptop, with one set of weights and 144 features, and other programs were
+active during part of the timing.
+  \item \textbf{One gate objective.} The negative result for the trained gate covers one objective and one gate design.
+\end{itemize}
+
+% Appendix table: declared here so that it lands on the appendix page.
+\begin{table*}[t]
+\centering
+\caption{Published labels: test macro-F1. Means with 95\% intervals across five seeds (three for the authors' recipe; one fit for the tree). These are not
+forecasting scores.}
+\label{tab:published}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}LCCC@{}}
+\toprule
+ & \mbox{$k = 10$} & \mbox{$k = 20$} & \mbox{$k = 50$} \\
+\midrule
+Past-price tree (mid-prices only) & 0.811 & 0.718 & 0.861 \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{40 raw features}} \\
+LSTM & 0.620 [0.618, 0.623] & 0.543 [0.534, 0.552] & 0.627 [0.618, 0.637] \\
+DeepLOB, 20-record windows, our training settings & 0.721 [0.719, 0.722] & 0.640 [0.636, 0.645] & 0.765 [0.761, 0.768] \\
+DeepLOB, 100-record windows, authors' recipe & 0.725 [0.720, 0.730] & 0.649 [0.640, 0.657] & 0.755 [0.752, 0.758] \\
+Cheap path (spiking network) & 0.785 [0.781, 0.789] & 0.686 [0.684, 0.687] & 0.833 [0.832, 0.834] \\
+Heavy path, always on & 0.798 [0.796, 0.800] & 0.695 [0.691, 0.700] & 0.766 [0.764, 0.769] \\
+Confidence hybrid, 20\% target & 0.802 [0.800, 0.804] & 0.699 [0.697, 0.701] & 0.822 [0.821, 0.822] \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{All 144 features}} \\
+LSTM & 0.735 [0.727, 0.743] & 0.683 [0.680, 0.686] & 0.715 [0.708, 0.722] \\
+Cheap path (spiking network) & 0.788 [0.786, 0.791] & 0.719 [0.714, 0.724] & 0.836 [0.835, 0.838] \\
+Heavy path, always on & 0.802 [0.800, 0.804] & 0.816 [0.812, 0.819] & 0.822 [0.819, 0.824] \\
+Confidence hybrid, 20\% target & 0.806 [0.805, 0.807] & 0.764 [0.761, 0.768] & 0.843 [0.842, 0.845] \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\section{Conclusion}
+\label{sec:8}
+
+We investigated when it makes sense to run a computationally expensive order-book model if a low-cost spiking network is already running
+continuously. Of the routing signals we tested on FI-2010, the spiking network's own confidence gave the best results at small budgets.
+Confidence-based routing outperformed random routing across all tested prediction horizons, routing fractions and random seeds. By routing only about 15\% of
+the windows, the hybrid architecture scored higher than the spiking network alone at every horizon, and higher than the heavy model alone at $k = 10$ and
+$k = 50$. At $k = 20$ it only matched the heavy model. The gate trained within the architecture did not learn a useful routing rule. All of these
+gains are small, on a task where no model we tested scored much above 0.50.
+
+These results indicate that a simple confidence-based rule is a necessary baseline, and that learned routing methods should be compared with it. They
+also indicate that results on FI-2010 should be reported on labels that cover only future prices, together with a baseline that sees only past prices.
+In order to establish whether these results extend to other markets, and whether the estimated energy savings remain under direct
+measurement, more experiments have to be run.
+
+\section*{Data and code availability}
+
+FI-2010 is public \citep{ntakaris2018}. Code, the script that rebuilds the labels, per-seed results and the scripts that produce the tables and
+figures are in the project repository [link to be added].
+
+\appendix[Results on the published labels]
+\label{app}
+
+The results below use the labels distributed with FI-2010, which mostly describe moves that have already happened (Section~\ref{sec:5.1}). We keep them for
+comparison with earlier work. \textbf{They should not be read as forecasting performance.}
+
+\paragraph{Models} On these labels the spiking network beats DeepLOB at every horizon with the same 40 features (Table~\ref{tab:published}). That lead mostly disappears on
+future-only labels, so we do not rely on it. The derived features help the heavy path most at $k = 20$, by 0.120. At least one of them looks one
+record ahead, and the published $k = 20$ label depends on the next record more than the other two do. This may explain the gain, but we have not tested it by
+ablation.
+
+\paragraph{Routing} Confidence routing beats random routing in all 45 comparisons with 144 features, and in all 30 with 40 features at
+$k = 10$ and $k = 20$. The exception is $k = 50$ with 40 features. There the heavy path is much weaker than the spiking network, confidence is no better than
+random at a 20\% target ($-$0.0007 [$-$0.0018, $+$0.0004]), and the hybrid is 0.0114 \emph{below} the spiking network alone. Routing to a much weaker model
+does not pay. With 144 features at $k = 20$ the opposite holds: the heavy path is much stronger, and the hybrid stays 0.0514 below it.
+
+\paragraph{Soundness of the DeepLOB baseline} Our DeepLOB macro-F1 at $k = 10$ is well below the F1 of 83.40\% reported by \citet{zhang2019}. Most of the gap
+is the metric. Their recall equals their accuracy in every row, which holds only for support-weighted averages, so their F1 is weighted. With the authors'
+notebook recipe our weighted F1 is 0.825, 0.733 and 0.773 at $k = 10$, 20 and 50, against their 0.834, 0.728 and 0.804. We have not explained the
+remaining gap at $k = 50$.
+
+\bibliographystyle{IEEEtranN}
+\bibliography{references}
+
+\end{document}
