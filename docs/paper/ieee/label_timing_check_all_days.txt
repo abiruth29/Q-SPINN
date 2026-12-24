@@ -1,0 +1,28 @@
+test_d8 f86 = next ask move, per stock: [0.9516, 0.9903, 0.9932, 0.9902, 0.9868]
+test_d8 k 10 best base -1 agreement at 2e-5: 0.8886
+test_d8 k 20 best base -1 agreement at 2e-5: 0.907
+test_d8 k 30 best base -2 agreement at 2e-5: 0.9246
+test_d8 k 50 best base -4 agreement at 2e-5: 0.9354
+test_d8 k 100 best base -9 agreement at 2e-5: 0.9527
+test_d9 f86 = next ask move, per stock: [0.9407, 0.9871, 0.9872, 0.9826, 0.9757]
+test_d9 k 10 best base -1 agreement at 2e-5: 0.8747
+test_d9 k 20 best base -1 agreement at 2e-5: 0.8929
+test_d9 k 30 best base -2 agreement at 2e-5: 0.9115
+test_d9 k 50 best base -4 agreement at 2e-5: 0.9268
+test_d9 k 100 best base -9 agreement at 2e-5: 0.9447
+test_d10 f86 = next ask move, per stock: [0.9666, 0.9881, 0.9858, 0.9918, 0.983]
+test_d10 k 10 best base -1 agreement at 2e-5: 0.8633
+test_d10 k 20 best base -1 agreement at 2e-5: 0.8868
+test_d10 k 30 best base -2 agreement at 2e-5: 0.9085
+test_d10 k 50 best base -4 agreement at 2e-5: 0.9252
+test_d10 k 100 best base -9 agreement at 2e-5: 0.9448
+
+f86, all days and stocks: sign = next ask move in 0.9843 of rows; on the 0.0973 of rows where the ask moves: next 0.9786, previous 0.0812
+
+pooled over the three test days
+k    best base  best thresholds            agreement(2e-5)  base row t (2e-5)
+10   -1         [0.0001, 5e-05, 2e-05, 1e-05] 0.8776         0.7077
+20   -1         [5e-05, 2e-05, 1e-05]        0.8971         0.7434
+30   -2         [2e-05, 1e-05]               0.9160         0.6433
+50   -4         [2e-05, 1e-05]               0.9299         0.5585
+100  -9         [2e-05]                      0.9479         0.4975
