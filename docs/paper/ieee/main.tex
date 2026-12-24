@@ -165,15 +165,14 @@ latent state agrees with the model's own dynamics, not with a physical law.
 
 Complex-valued networks provide the second ingredient. \citet{arjovsky2016} used unitary transitions to stabilise
 recurrent networks, and \citet{trabelsi2018} developed general building blocks for complex networks. \citet{li2019}
-represented language with quantum-probability objects such as complex states and mixtures. Non-Hermitian operators are an
-established topic in physics \citep{bender2007}; we use only their linear algebra. All of this runs on classical hardware.
+represented language with quantum-probability objects such as complex states and mixtures. Our generator is non-Hermitian, and we
+use only the linear algebra of such operators, not their physics. All of this runs on classical hardware.
 
 \subsection{Cascades, early exit and selective prediction}
 \label{sec:2.4}
 
-A classifier with a reject option declines uncertain inputs. The optimal trade-off between error and rejection was
-analysed by \citet{chow1970} and extended to deep networks by \citet{geifman2017}. \citet{chalkidis2021} applied selective classification
-to trading, where the model takes no position when unsure. A cascade does not decline; it passes the input to a stronger model.
+A classifier with a reject option declines uncertain inputs, and so trades coverage for lower error. \citet{geifman2017} developed this
+idea for deep networks, and \citet{chalkidis2021} applied it to trading, where the model takes no position when unsure. A cascade does not decline; it passes the input to a stronger model.
 \citet{wang2017} built cascades from pre-trained networks, and \citet{wang2020} showed that simple cascades can match larger models at
 lower cost. Early-exit networks apply the same idea inside one model \citep{teerapittayanon2016,huang2018}. \citet{han2022} survey this
 family.
