@@ -817,37 +817,6 @@ active during part of the timing.
   \item \textbf{One gate objective.} The negative result for the trained gate covers one objective and one gate design.
 \end{itemize}
 
-% Appendix table: declared here so that it lands on the appendix page.
-\begin{table*}[t]
-\centering
-\caption{Published labels: test macro-F1. Means with 95\% intervals across five seeds (three for the authors' recipe; one fit for the tree). These are not
-forecasting scores.}
-\label{tab:published}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\linewidth}{@{}W{1.6}D{.8}D{.8}D{.8}@{}}
-\toprule
- & \mbox{$k = 10$} & \mbox{$k = 20$} & \mbox{$k = 50$} \\
-\midrule
-Past-price tree (mid-prices only) & 0.811 & 0.718 & 0.861 \\
-\midrule
-\multicolumn{4}{@{}l}{\emph{40 raw features}} \\
-LSTM & 0.620 [0.618, 0.623] & 0.543 [0.534, 0.552] & 0.627 [0.618, 0.637] \\
-DeepLOB, 20-record windows, our training settings & 0.721 [0.719, 0.722] & 0.640 [0.636, 0.645] & 0.765 [0.761, 0.768] \\
-DeepLOB, 100-record windows, authors' recipe & 0.725 [0.720, 0.730] & 0.649 [0.640, 0.657] & 0.755 [0.752, 0.758] \\
-Cheap path (spiking network) & 0.785 [0.781, 0.789] & 0.686 [0.684, 0.687] & 0.833 [0.832, 0.834] \\
-Heavy path, always on & 0.798 [0.796, 0.800] & 0.695 [0.691, 0.700] & 0.766 [0.764, 0.769] \\
-Confidence hybrid, 20\% target & 0.802 [0.800, 0.804] & 0.699 [0.697, 0.701] & 0.822 [0.821, 0.822] \\
-\midrule
-\multicolumn{4}{@{}l}{\emph{All 144 features}} \\
-LSTM & 0.735 [0.727, 0.743] & 0.683 [0.680, 0.686] & 0.715 [0.708, 0.722] \\
-Cheap path (spiking network) & 0.788 [0.786, 0.791] & 0.719 [0.714, 0.724] & 0.836 [0.835, 0.838] \\
-Heavy path, always on & 0.802 [0.800, 0.804] & 0.816 [0.812, 0.819] & 0.822 [0.819, 0.824] \\
-Confidence hybrid, 20\% target & 0.806 [0.805, 0.807] & 0.764 [0.761, 0.768] & 0.843 [0.842, 0.845] \\
-\bottomrule
-\end{tabularx}
-\end{table*}
-
 \section{Conclusion}
 \label{sec:8}
 
@@ -878,6 +847,39 @@ comparison with earlier work. \textbf{They should not be read as forecasting per
 future-only labels, so we do not rely on it. The derived features help the heavy path most at $k = 20$, by 0.120. At least one of them looks one
 record ahead, and the published $k = 20$ label depends on the next record more than the other two do. This may explain the gain, but we have not tested it by
 ablation.
+
+% Not a float on purpose: a floating table drifts into the references whenever the page breaks move.
+\par\medskip\noindent
+\begin{minipage}{\columnwidth}
+\makeatletter\def\@captype{table}\makeatother
+\centering
+\caption{Published labels: test macro-F1, mean $\pm$ half-width of the 95\% interval across five seeds (three for the 100-record DeepLOB; one fit
+for the tree). These are not forecasting scores.}
+\label{tab:published}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & $k = 10$ & $k = 20$ & $k = 50$ \\
+\midrule
+Past-price tree & 0.811 & 0.718 & 0.861 \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{40 raw features}} \\
+LSTM & 0.620 $\pm$ 0.003 & 0.543 $\pm$ 0.009 & 0.627 $\pm$ 0.009 \\
+DeepLOB, 20 records & 0.721 $\pm$ 0.002 & 0.640 $\pm$ 0.004 & 0.765 $\pm$ 0.003 \\
+DeepLOB, 100 records & 0.725 $\pm$ 0.005 & 0.649 $\pm$ 0.008 & 0.755 $\pm$ 0.003 \\
+Cheap path & 0.785 $\pm$ 0.004 & 0.686 $\pm$ 0.002 & 0.833 $\pm$ 0.001 \\
+Heavy path & 0.798 $\pm$ 0.002 & 0.695 $\pm$ 0.004 & 0.766 $\pm$ 0.002 \\
+Hybrid, 20\% target & 0.802 $\pm$ 0.002 & 0.699 $\pm$ 0.002 & 0.822 $\pm$ 0.001 \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{All 144 features}} \\
+LSTM & 0.735 $\pm$ 0.008 & 0.683 $\pm$ 0.003 & 0.715 $\pm$ 0.007 \\
+Cheap path & 0.788 $\pm$ 0.003 & 0.719 $\pm$ 0.005 & 0.836 $\pm$ 0.002 \\
+Heavy path & 0.802 $\pm$ 0.002 & 0.816 $\pm$ 0.003 & 0.822 $\pm$ 0.003 \\
+Hybrid, 20\% target & 0.806 $\pm$ 0.001 & 0.764 $\pm$ 0.004 & 0.843 $\pm$ 0.001 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\medskip
 
 \paragraph{Routing} Confidence routing beats random routing in all 45 comparisons with 144 features, and in all 30 with 40 features at
 $k = 10$ and $k = 20$. The exception is $k = 50$ with 40 features at larger budgets. There the heavy path is much weaker than the spiking network, confidence is no better than
